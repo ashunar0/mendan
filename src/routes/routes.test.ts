@@ -160,6 +160,7 @@ describe("API-03 GET /m/:mentorToken", () => {
       mentorNames: [],
       mentorName: null,
       availabilities: [],
+      responses: [],
       errors: {},
     });
   });

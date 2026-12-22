@@ -3,7 +3,7 @@ import type { PageObject } from "@hono/inertia";
 import { and, asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { describe, expect, it } from "vitest";
-import { availabilities, schedules } from "#/db/schema";
+import { availabilities, preferences, responses, schedules } from "#/db/schema";
 import app from "#/main";
 
 const db = drizzle(env.DB);
@@ -255,5 +255,172 @@ describe("API-03 GET /m/:mentorToken?mentor=", () => {
       mentorName: null,
       availabilities: [],
     });
+  });
+});
+
+describe("API-03 が渡す回答", () => {
+  /** 送信日時を指定するため、API を通さずに保存する。希望日時は第1希望から並べる */
+  const respond = async (
+    scheduleId: string,
+    studentName: string,
+    submittedAt: number,
+    startsAt: number[],
+  ) => {
+    const id = crypto.randomUUID();
+    await db.insert(responses).values({ id, scheduleId, studentName, submittedAt });
+    // 保存した順に並んでいるだけでは通らないように、順位の逆順に保存する
+    for (const [index, at] of [...startsAt.entries()].toReversed()) {
+      await db
+        .insert(preferences)
+        .values({ responseId: id, rank: (index + 1) as 1 | 2 | 3, startsAt: at });
+    }
+    return id;
+  };
+
+  const preference = (rank: number, time: string, availableMentors: string[]) => ({
+    rank,
+    startsAt: jst(time),
+    availableMentors,
+  });
+
+  it("送信日時の新しい順に、希望日時を順位の順で渡し、同じ名前の回答もまとめない", async () => {
+    const schedule = await create();
+    const second = await respond(schedule.id, "山田", 2000, [jst("20:00")]);
+    const third = await respond(schedule.id, "山田", 3000, [
+      jst("21:00"),
+      jst("19:00"),
+      jst("20:00"),
+    ]);
+    const first = await respond(schedule.id, "佐藤", 1000, [jst("19:00")]);
+
+    expect((await schedule.open()).props.responses).toEqual([
+      {
+        id: third,
+        studentName: "山田",
+        submittedAt: 3000,
+        preferences: [
+          preference(1, "21:00", []),
+          preference(2, "19:00", []),
+          preference(3, "20:00", []),
+        ],
+      },
+      {
+        id: second,
+        studentName: "山田",
+        submittedAt: 2000,
+        preferences: [preference(1, "20:00", [])],
+      },
+      {
+        id: first,
+        studentName: "佐藤",
+        submittedAt: 1000,
+        preferences: [preference(1, "19:00", [])],
+      },
+    ]);
+  });
+
+  it("送信日時が同じ回答でも、希望日時が混ざらない", async () => {
+    const schedule = await create();
+    const a = await respond(schedule.id, "A", 1000, [jst("19:00"), jst("20:00")]);
+    const b = await respond(schedule.id, "B", 1000, [jst("21:00"), jst("22:00")]);
+    const found = (await schedule.open()).props.responses as { id: string }[];
+
+    expect(found).toHaveLength(2);
+    expect(found.find(({ id }) => id === a)).toMatchObject({
+      studentName: "A",
+      preferences: [preference(1, "19:00", []), preference(2, "20:00", [])],
+    });
+    expect(found.find(({ id }) => id === b)).toMatchObject({
+      studentName: "B",
+      preferences: [preference(1, "21:00", []), preference(2, "22:00", [])],
+    });
+  });
+
+  it("希望日時ごとに、空いているメンターを名前の順に渡す。終了日時ちょうどは含めない", async () => {
+    const schedule = await create();
+    await schedule.put("C", [range("19:00", "22:00")]);
+    await schedule.put("A", [range("19:00", "20:00")]);
+    await schedule.put("B", [range("20:00", "21:00")]);
+    await respond(schedule.id, "山田", 1000, [jst("19:00"), jst("20:00"), jst("21:00")]);
+
+    // 選択中のメンター名に関係なく、すべてのメンターから求める
+    for (const query of ["", "?mentor=A"]) {
+      expect((await schedule.open(query)).props.responses).toMatchObject([
+        {
+          preferences: [
+            preference(1, "19:00", ["A", "C"]),
+            preference(2, "20:00", ["B", "C"]),
+            preference(3, "21:00", ["C"]),
+          ],
+        },
+      ]);
+    }
+  });
+
+  it("回答のあとに空き枠が削除されたら、回答は残り、空いているメンターは0人になる", async () => {
+    const schedule = await create();
+    await schedule.put("A", [range("19:00", "20:00")]);
+    await respond(schedule.id, "山田", 1000, [jst("19:00")]);
+    await schedule.put("A", []);
+
+    expect((await schedule.open()).props.responses).toMatchObject([
+      { studentName: "山田", preferences: [preference(1, "19:00", [])] },
+    ]);
+  });
+
+  it("ほかの日程調整の回答とメンターは含めない", async () => {
+    const [mine, other] = [await create(), await create()];
+    await mine.put("A", [range("19:00", "20:00")]);
+    await other.put("B", [range("19:00", "20:00")]);
+    await respond(mine.id, "山田", 1000, [jst("19:00")]);
+    await respond(other.id, "佐藤", 2000, [jst("19:00")]);
+
+    const found = (await mine.open()).props.responses;
+    expect(found).toHaveLength(1);
+    expect(found).toMatchObject([
+      { studentName: "山田", preferences: [preference(1, "19:00", ["A"])] },
+    ]);
+  });
+
+  it("その日程調整の Cookie がなければ、回答を渡さない", async () => {
+    const [mine, other] = [await create(), await create()];
+    await respond(mine.id, "受講生の名前", 1000, [jst("19:00")]);
+
+    for (const cookie of ["", other.cookie]) {
+      for (const res of [
+        await send("GET", `${mine.path}?tab=responses`, undefined, cookie),
+        await app.request(`${mine.path}?tab=responses`, { headers: { Cookie: cookie } }, env),
+        await mine.put("A", [], cookie),
+      ]) {
+        const body = await res.text();
+        expect(body).not.toContain("受講生の名前");
+        expect(body).not.toContain("responses\":");
+      }
+    }
+  });
+
+  it("入力エラーで描き直すときも、回答を渡す", async () => {
+    const schedule = await create();
+    await schedule.put("A", [range("19:00", "20:00")]);
+    await respond(schedule.id, "山田", 1000, [jst("19:00")]);
+    const page = await (
+      await schedule.put("A", [range("19:15", "20:00")])
+    ).json<PageObject>();
+
+    expect(page.props.errors).toHaveProperty("availabilities");
+    expect(page.props.responses).toMatchObject([
+      { studentName: "山田", preferences: [preference(1, "19:00", ["A"])] },
+    ]);
+  });
+
+  it("?tab= と ?mentor= のついた URL は、そのまま返す", async () => {
+    const schedule = await create();
+
+    for (const query of ["?tab=responses", "?mentor=A&tab=responses", "?tab=unknown"]) {
+      expect(await schedule.open(query)).toMatchObject({
+        component: "Mentor",
+        url: `${schedule.path}${query}`,
+      });
+    }
   });
 });

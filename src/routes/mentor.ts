@@ -3,11 +3,17 @@ import { type Context, Hono } from "hono";
 import { validator } from "hono/validator";
 import { z } from "zod";
 import {
+  findAvailabilities,
   findMentorAvailabilities,
   findMentorNames,
+  findResponses,
   saveAvailabilities,
 } from "#/domains/schedule/index";
-import { passphraseInput, saveAvailabilitiesInput } from "#/domains/schedule/rules";
+import {
+  findAvailableMentors,
+  passphraseInput,
+  saveAvailabilitiesInput,
+} from "#/domains/schedule/rules";
 import { fieldErrors } from "#/lib/fieldErrors";
 import { verifySecret } from "#/lib/pbkdf2";
 import type { ScheduleEnv } from "#/routes/env";
@@ -22,22 +28,41 @@ const renderPassphrase = (c: Context<ScheduleEnv>, errors: Record<string, string
 const mentorUrl = (mentorToken: string, mentorName: string | null) =>
   `/m/${mentorToken}${mentorName === null ? "" : `?mentor=${encodeURIComponent(mentorName)}`}`;
 
-/** 選択中のメンター名がなければ、mentorName は null */
+/** 選択中のメンター名がなければ、mentorName は null。url を省くと、開いた URL のままになる（GET のとき） */
 const renderMentor = async (
   c: Context<ScheduleEnv>,
   mentorName: string | null,
   errors: Record<string, string>,
+  url?: string,
 ) => {
   const { id, title, mentorToken, studentToken } = c.get("schedule");
   const db = drizzle(c.env.DB);
-  const [mentorNames, availabilities] = await Promise.all([
+  const [mentorNames, availabilities, allAvailabilities, submitted] = await Promise.all([
     findMentorNames(db, id),
     mentorName === null ? [] : findMentorAvailabilities(db, id, mentorName),
+    findAvailabilities(db, id),
+    findResponses(db, id),
   ]);
+  const responses = submitted.map((response) => ({
+    ...response,
+    preferences: response.preferences.map((preference) => ({
+      ...preference,
+      availableMentors: findAvailableMentors(allAvailabilities, preference.startsAt).toSorted(),
+    })),
+  }));
   return c.render(
     "Mentor",
-    { title, mentorToken, studentToken, mentorNames, mentorName, availabilities, errors },
-    { url: mentorUrl(mentorToken, mentorName) },
+    {
+      title,
+      mentorToken,
+      studentToken,
+      mentorNames,
+      mentorName,
+      availabilities,
+      responses,
+      errors,
+    },
+    { url },
   );
 };
 
@@ -72,7 +97,12 @@ export const mentorRoutes = new Hono<ScheduleEnv>()
       if (input.success) return input.data;
       // 長すぎる名前でも選択中のままにして、編集中の空き枠とエラーを画面に残す
       const name = z.string().trim().min(1).safeParse(value?.mentorName).data ?? null;
-      return renderMentor(c, name, fieldErrors(input.error));
+      return renderMentor(
+        c,
+        name,
+        fieldErrors(input.error),
+        mentorUrl(c.get("schedule").mentorToken, name),
+      );
     }),
     async (c) => {
       const { id, mentorToken } = c.get("schedule");

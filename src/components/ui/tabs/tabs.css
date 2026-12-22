@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Tabs — root / list / indicator / trigger（<button role="tab">） / content
+
+   data-emphasis : subtle（既定。淡い地の上で、選択中の背景が浮く） / plain（地を塗らず、選択中に下線を引く）
+                   list と indicator に付ける
+   状態は標準の属性で見る
+     trigger の [aria-selected="true"] :disabled / list の [aria-orientation="vertical"] / content の [hidden]
+
+   indicator は、選択中の trigger に anchor positioning で重ねる（SegmentGroup と同じ）。
+   未対応のブラウザでは indicator を使わず、選択中の trigger に直接付ける
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+
+@layer components.hisui {
+  [data-scope="tabs"][data-part="list"] {
+    /* 同じページのほかの Tabs と混ざらないよう、名前の範囲を list の中に限る */
+    anchor-scope: --hs-tabs;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--hs-spacing);
+    padding: var(--hs-spacing);
+    border-radius: var(--hs-radius-lg);
+    background-color: var(--hs-color-surface-sunken);
+  }
+  [data-scope="tabs"][data-part="list"][aria-orientation="vertical"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  [data-scope="tabs"][data-part="indicator"] {
+    position: absolute;
+    top: anchor(--hs-tabs top);
+    left: anchor(--hs-tabs left);
+    width: anchor-size(--hs-tabs width);
+    height: anchor-size(--hs-tabs height);
+    border-radius: var(--hs-radius-md);
+    background-color: var(--hs-color-surface);
+    box-shadow: var(--hs-shadow-indicator);
+    transition-property: left, top, width, height;
+    transition-duration: 200ms;
+    transition-timing-function: var(--hs-ease-out);
+  }
+  [data-scope="tabs"][data-part="list"]:not(:has([data-scope="tabs"][data-part="trigger"][aria-selected="true"])) > [data-scope="tabs"][data-part="indicator"] {
+    display: none;
+  }
+
+  [data-scope="tabs"][data-part="trigger"] {
+    position: relative;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--hs-spacing) * 1.5);
+    margin: 0;
+    padding: calc(var(--hs-spacing) * 1.5) calc(var(--hs-spacing) * 3);
+    border: 0;
+    border-radius: var(--hs-radius-md);
+    background: none;
+    font-size: var(--hs-text-sm);
+    line-height: var(--hs-text-sm-leading);
+    font-weight: var(--hs-font-medium);
+    color: var(--hs-color-fg-muted);
+    cursor: pointer;
+    transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  [data-scope="tabs"][data-part="list"][aria-orientation="vertical"] > [data-scope="tabs"][data-part="trigger"] {
+    justify-content: flex-start;
+  }
+  [data-scope="tabs"][data-part="trigger"]:hover {
+    color: var(--hs-color-fg-soft);
+  }
+  [data-scope="tabs"][data-part="trigger"]:disabled {
+    color: var(--hs-color-fg-muted);
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
+    anchor-name: --hs-tabs;
+    color: var(--hs-color-fg);
+  }
+
+  /* 中に操作できる要素が無くても、キーボードでスクロールできるように、content にもフォーカスが当たる。
+     outline は、影が描かれないハイコントラスト表示のために透明で残す */
+  :is([data-scope="tabs"][data-part="trigger"], [data-scope="tabs"][data-part="content"]):focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 2px var(--hs-color-fg-subtle);
+  }
+  [data-scope="tabs"][data-part="content"]:focus-visible {
+    border-radius: var(--hs-radius-sm);
+  }
+
+  /* ---- plain ------------------------------------------------------------- */
+  [data-scope="tabs"][data-part="list"][data-emphasis="plain"] {
+    gap: calc(var(--hs-spacing) * 4);
+    padding: 0;
+    border-bottom: 1px solid var(--hs-color-border);
+    border-radius: 0;
+    background: none;
+  }
+  [data-scope="tabs"][data-part="list"][data-emphasis="plain"] > [data-scope="tabs"][data-part="trigger"] {
+    padding: calc(var(--hs-spacing) * 2) var(--hs-spacing);
+    border-radius: 0;
+  }
+  [data-scope="tabs"][data-part="indicator"][data-emphasis="plain"] {
+    top: auto;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 0;
+    background-color: var(--hs-color-fg);
+    box-shadow: none;
+  }
+  /* 縦に並べるときは、右側に線を引く */
+  [data-scope="tabs"][data-part="list"][data-emphasis="plain"][aria-orientation="vertical"] {
+    gap: 0;
+    border-right: 1px solid var(--hs-color-border);
+    border-bottom: 0;
+  }
+  [data-scope="tabs"][data-part="list"][aria-orientation="vertical"] > [data-scope="tabs"][data-part="indicator"][data-emphasis="plain"] {
+    top: anchor(--hs-tabs top);
+    right: -1px;
+    bottom: auto;
+    left: auto;
+    width: 2px;
+    height: anchor-size(--hs-tabs height);
+  }
+
+  /* ---- anchor positioning に未対応のブラウザ ------------------------------- */
+  @supports not (anchor-scope: --hs-tabs) {
+    [data-scope="tabs"][data-part="indicator"] {
+      display: none;
+    }
+    [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
+      background-color: var(--hs-color-surface);
+      box-shadow: var(--hs-shadow-indicator);
+    }
+    [data-scope="tabs"][data-part="list"][data-emphasis="plain"] > [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
+      background: none;
+      box-shadow: inset 0 -2px 0 var(--hs-color-fg);
+    }
+  }
+
+  /* ハイコントラスト表示では背景色が消えて選択中のタブが分からないので、システムの選択色で塗る */
+  @media (forced-colors: active) {
+    [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

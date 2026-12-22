@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Button } from "#/components/ui/button";
-import { Heading } from "#/components/ui/heading";
 import { AvailabilityCalendar } from "./availabilityCalendar";
 import { MentorNameField } from "./mentorNameField";
 import { isSame, type TimeRange, toCellTimes, toRanges } from "./weekSelection";
@@ -49,10 +48,7 @@ export function AvailabilityEditor(props: AvailabilityEditorProps) {
   };
 
   return (
-    <section className="flex flex-col gap-4">
-      <Heading as="h2" size="lg">
-        空き枠
-      </Heading>
+    <div className="flex flex-col gap-4">
       <MentorNameField
         mentorNames={mentorNames}
         mentorName={mentorName}
@@ -108,6 +104,6 @@ export function AvailabilityEditor(props: AvailabilityEditorProps) {
           </p>
         )}
       </div>
-    </section>
+    </div>
   );
 }

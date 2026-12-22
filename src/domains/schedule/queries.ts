@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { availabilities, preferences, responses, schedules } from "#/db/schema";
 import type { Availability } from "./rules";
@@ -49,6 +49,42 @@ export const findPreferences = async (
     .all();
   // 回答は希望日時を1件以上持つ（INV-02）ので、0件なら回答がない
   return rows.length > 0 ? rows : undefined;
+};
+
+export type SubmittedResponse = Pick<
+  typeof responses.$inferSelect,
+  "id" | "studentName" | "submittedAt"
+> & {
+  /** 順位の順 */
+  preferences: Preference[];
+};
+
+/** 日程調整の回答を、送信日時の新しい順に返す */
+export const findResponses = async (
+  db: DrizzleD1Database,
+  scheduleId: string,
+): Promise<SubmittedResponse[]> => {
+  const rows = await db
+    .select({
+      id: responses.id,
+      studentName: responses.studentName,
+      submittedAt: responses.submittedAt,
+      rank: preferences.rank,
+      startsAt: preferences.startsAt,
+    })
+    .from(responses)
+    .innerJoin(preferences, eq(preferences.responseId, responses.id))
+    .where(eq(responses.scheduleId, scheduleId))
+    .orderBy(desc(responses.submittedAt), asc(preferences.rank))
+    .all();
+  // 送信日時が同じ回答は行が交互に並ぶので、隣り合う行ではなく ID でまとめる
+  const found = new Map<string, SubmittedResponse>();
+  for (const { id, studentName, submittedAt, ...preference } of rows) {
+    const response = found.get(id);
+    if (response) response.preferences.push(preference);
+    else found.set(id, { id, studentName, submittedAt, preferences: [preference] });
+  }
+  return [...found.values()];
 };
 
 /** 空き枠があるメンター名の一覧 */
