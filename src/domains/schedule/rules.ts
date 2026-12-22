@@ -42,9 +42,16 @@ export const findAvailableMentors = (
 
 /** 日程調整の作成の入力 */
 export const createScheduleInput = z.object({
-  title: z.string("タイトルを入力してください").trim().min(1, "タイトルを入力してください"),
+  title: z
+    .string("タイトルを入力してください")
+    .trim()
+    .min(1, "タイトルを入力してください")
+    .max(100, "タイトルは100文字以内で入力してください"),
   intervalMinutes: z.literal([30, 60], "間隔を選択してください"),
-  passphrase: z.string("合言葉を入力してください").min(1, "合言葉を入力してください"),
+  passphrase: z
+    .string("合言葉を入力してください")
+    .min(1, "合言葉を入力してください")
+    .max(100, "合言葉は100文字以内で入力してください"),
 });
 export type CreateScheduleInput = z.infer<typeof createScheduleInput>;
 

@@ -14,9 +14,10 @@ const renderPassphrase = (c: Context<ScheduleEnv>, errors: Record<string, string
 
 export const mentorRoutes = new Hono<ScheduleEnv>()
   // API-03
-  .get("/:mentorToken", mentorSchedule, (c) =>
-    c.render("Mentor", { title: c.get("schedule").title }),
-  )
+  .get("/:mentorToken", mentorSchedule, (c) => {
+    const { title, studentToken } = c.get("schedule");
+    return c.render("Mentor", { title, studentToken });
+  })
   // API-04
   .post(
     "/:mentorToken/passphrase",

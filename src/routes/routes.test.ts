@@ -96,16 +96,28 @@ describe("API-02 POST /schedules", () => {
     });
   });
 
-  it("Cookie は HttpOnly、Secure、SameSite=Lax で、その日程調整のメンター用のパスに限る", async () => {
+  it("Cookie は HttpOnly、Secure、SameSite=Lax で、有効期限は30日、その日程調整のメンター用のパスに限る", async () => {
     const { res, path } = await create();
     const attributes = res.headers.get("Set-Cookie")!.split("; ").slice(1);
 
     expect(attributes.toSorted()).toEqual(
-      ["HttpOnly", `Path=${path}`, "SameSite=Lax", "Secure"].toSorted(),
+      ["HttpOnly", "Max-Age=2592000", `Path=${path}`, "SameSite=Lax", "Secure"].toSorted(),
     );
   });
 
+  it("タイトルと合言葉は、100文字まで受け付ける", async () => {
+    const title = "あ".repeat(100);
+    const longPassphrase = "い".repeat(100);
+    const { path, row } = await create({ title: ` ${title} `, passphrase: longPassphrase });
+    const res = await send("POST", `${path}/passphrase`, { body: { passphrase: longPassphrase } });
+
+    expect(row.title).toBe(title);
+    expect(res.headers.get("Location")).toBe(path);
+  });
+
   it.each([
+    [{ title: "あ".repeat(101) }, { title: "タイトルは100文字以内で入力してください" }],
+    [{ passphrase: "い".repeat(101) }, { passphrase: "合言葉は100文字以内で入力してください" }],
     [{ title: "" }, { title: "タイトルを入力してください" }],
     [{ title: "　 " }, { title: "タイトルを入力してください" }],
     [{ intervalMinutes: null }, { intervalMinutes: "間隔を選択してください" }],
@@ -141,6 +153,13 @@ describe("API-03 GET /m/:mentorToken", () => {
     expect(page).toMatchObject({ component: "Passphrase", url: path });
     // 合言葉のハッシュ、タイトル、受講生用のリンクは渡さない
     expect(page.props).toEqual({ mentorToken: row.mentorToken, errors: {} });
+  });
+
+  it("Cookie があれば、タイトルと受講生用のリンクの文字列だけを渡す", async () => {
+    const { path, cookie, row } = await create();
+    const page = await pageOf(await send("GET", path, { cookie }));
+
+    expect(page.props).toEqual({ title: "初回面談", studentToken: row.studentToken });
   });
 
   it("別の日程調整の Cookie では開けない", async () => {
@@ -188,6 +207,7 @@ describe("API-04 POST /m/:mentorToken/passphrase", () => {
 
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe(path);
+    expect(res.headers.get("Set-Cookie")).toContain("Max-Age=2592000;");
     expect(res.headers.get("Set-Cookie")).toContain(`Path=${path};`);
     expect(await pageOf(await send("GET", path, { cookie: cookieOf(res) }))).toMatchObject({
       component: "Mentor",

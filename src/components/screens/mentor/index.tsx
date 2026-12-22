@@ -1,9 +1,15 @@
 import { Heading } from "#/components/ui/heading";
+import { StudentLink } from "./studentLink";
 
-export function Mentor({ title }: { title: string }) {
+type Props = { title: string; studentUrl: string };
+
+export function Mentor({ title, studentUrl }: Props) {
   return (
-    <main className="mx-auto max-w-md p-4">
-      <Heading as="h1">{title}</Heading>
+    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
+      <Heading as="h1" className="wrap-anywhere">
+        {title}
+      </Heading>
+      <StudentLink url={studentUrl} />
     </main>
   );
 }
