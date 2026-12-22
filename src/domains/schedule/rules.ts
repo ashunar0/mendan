@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** 候補日時を並べる間隔（分） */
 export type IntervalMinutes = 30 | 60;
 
@@ -37,3 +39,14 @@ export const findAvailableMentors = (
     .map(({ mentorName }) => mentorName);
   return [...new Set(names)];
 };
+
+/** 日程調整の作成の入力 */
+export const createScheduleInput = z.object({
+  title: z.string("タイトルを入力してください").trim().min(1, "タイトルを入力してください"),
+  intervalMinutes: z.literal([30, 60], "間隔を選択してください"),
+  passphrase: z.string("合言葉を入力してください").min(1, "合言葉を入力してください"),
+});
+export type CreateScheduleInput = z.infer<typeof createScheduleInput>;
+
+/** 合言葉の入力 */
+export const passphraseInput = createScheduleInput.pick({ passphrase: true });

@@ -8,6 +8,8 @@ export default defineConfig({
     env: {
       // id は仮の値。本番の D1 を作成したら、package.json の db:migrate とあわせて差し替える
       DB: bindings.d1({ name: "mendan", id: "00000000-0000-4000-8000-000000000000" }),
+      // メンター用の Cookie の署名の鍵。手元の値は .dev.vars に書く（見本は .dev.vars.example）
+      COOKIE_SECRET: bindings.secret(),
     },
   },
 });

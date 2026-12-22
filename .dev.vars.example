@@ -1,0 +1,4 @@
+# このファイルを .dev.vars にコピーし、値を設定する（.dev.vars はコミットしない）
+
+# メンター用の Cookie の署名の鍵。`openssl rand -base64 32` で生成する
+COOKIE_SECRET=

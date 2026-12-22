@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       config: true,
-      miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+      miniflare: { bindings: { TEST_MIGRATIONS: migrations, COOKIE_SECRET: "test-secret" } },
     }),
   ],
   test: {
