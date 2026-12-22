@@ -20,7 +20,8 @@ src/
 ├─ components/
 │  ├─ screens/           画面
 │  ├─ shared/
-│  │  └─ weekGrid/       週のカレンダー
+│  │  ├─ weekCalendar/   週の移動と日付の見出しを付けた、週のカレンダー
+│  │  └─ weekGrid/       週のカレンダーのセルの表
 │  └─ ui/                hisui から追加した部品
 ├─ lib/                  日時の計算など、業務に固有でない処理
 └─ client.tsx            ブラウザで最初に実行するファイル

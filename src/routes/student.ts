@@ -7,12 +7,12 @@ import { fieldErrors } from "#/lib/fieldErrors";
 import type { ScheduleEnv } from "#/routes/env";
 import { renderNotFound, studentSchedule } from "#/routes/middleware";
 
-/** 受講生に渡すのは、タイトルと候補日時だけ。メンター名は渡さない（D-03） */
+/** 受講生に渡すのは、タイトル、受講生用のリンクの文字列、候補日時だけ。メンター名は渡さない（D-03） */
 const renderStudent = async (c: Context<ScheduleEnv>, errors: Record<string, string>) => {
   const { id, title, intervalMinutes, studentToken } = c.get("schedule");
   const availabilities = await findAvailabilities(drizzle(c.env.DB), id);
   const candidates = deriveCandidates(availabilities, intervalMinutes, Date.now());
-  return c.render("Student", { title, candidates, errors }, { url: `/s/${studentToken}` });
+  return c.render("Student", { title, studentToken, candidates, errors }, { url: `/s/${studentToken}` });
 };
 
 export const studentRoutes = new Hono<ScheduleEnv>()

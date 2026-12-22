@@ -14,6 +14,8 @@ type Props = {
   cellText?: (cell: Cell) => string | undefined;
   selection: Selection;
   isSelectable?: IsSelectable;
+  /** 最初に表示したときと列が変わったときに、いちばん上に表示する行。省略するとスクロールしない */
+  initialRow?: number;
 } & Mode;
 
 const always = () => true;
@@ -43,6 +45,14 @@ export function WeekGrid(props: Props) {
       ),
     [mode, columnsKey],
   );
+
+  const { initialRow } = props;
+  useEffect(() => {
+    if (initialRow === undefined) return;
+    const row = body.current!.querySelector<HTMLElement>(`[data-cell="${initialRow}"]`);
+    scroller.current!.scrollTop = row?.offsetTop ?? 0;
+    // 表示中に initialRow だけが変わっても、スクロールの位置は動かさない
+  }, [columnsKey]);
 
   const shown = view.draft?.selection ?? selection;
   const handles =

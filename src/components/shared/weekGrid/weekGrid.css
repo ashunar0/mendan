@@ -79,6 +79,14 @@
 .wg-scroller[data-mode="range"] .wg-cell {
   touch-action: pan-y pinch-zoom;
 }
+/* 1つずつの選択では選択できるセルが少ないので、選択できるほうを目立たせる */
+.wg-scroller[data-mode="single"] .wg-cell:not([aria-disabled], [aria-selected="true"]) {
+  background: var(--hs-color-accent-subtle);
+  color: var(--hs-color-accent-fg);
+}
+.wg-scroller[data-mode="single"] .wg-cell:not([aria-disabled]) {
+  cursor: pointer;
+}
 .wg-cell[aria-selected="true"] {
   background: var(--hs-color-accent-solid);
   border-left-color: var(--hs-color-surface);

@@ -76,11 +76,11 @@ return c.render('Student', { ...props, errors }, { url: `/s/${studentToken}` })
 
 | ID | メソッド | パス | 必要な権限 | 説明 |
 |---|---|---|---|---|
-| API-06 | GET | `/s/:studentToken` | `studentSchedule` | S-20 を描く。タイトルと候補日時を渡す |
+| API-06 | GET | `/s/:studentToken` | `studentSchedule` | S-20 を描く。タイトル、受講生用のリンクの文字列、候補日時を渡す |
 | API-07 | POST | `/s/:studentToken/responses` | `studentSchedule` | 回答を保存し、`/s/:studentToken/responses/:responseId` にリダイレクトする（INV-02、INV-04、INV-06、INV-07） |
 | API-08 | GET | `/s/:studentToken/responses/:responseId` | `studentSchedule` | S-21 を描く。送った希望日時を渡す |
 
-- API-06 が S-20 に渡すのは、日程調整のタイトルと候補日時だけ。メンター名（`01-requirements.md` D-03）、メンター用のリンク、合言葉のハッシュは渡さない
+- API-06 が S-20 に渡すのは、日程調整のタイトル、受講生用のリンクの文字列（回答の送信先の URL に使う）、候補日時だけ。メンター名（`01-requirements.md` D-03）、メンター用のリンク、合言葉のハッシュは渡さない
 - API-07 の入力は `{ studentName, preferences }`。`preferences` は希望日時の開始日時を第1希望から順に並べた1〜3件の配列で、順位は配列の位置で決まる
 - API-07 の `errors` の項目名は `studentName` と `preferences`。配列の要素のエラーも `preferences` にまとめる
 - API-08 が S-21 に渡すのは、送った希望日時（順位と開始日時）だけ

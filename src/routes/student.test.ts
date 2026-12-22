@@ -88,7 +88,12 @@ const expectRejected = async (
   const page = await pageOf(await request());
 
   expect(page).toMatchObject({ component: "Student", url: schedule.path });
-  expect(page.props).toEqual({ title: "初回面談", candidates, ...expected });
+  expect(page.props).toEqual({
+    title: "初回面談",
+    studentToken: schedule.studentToken,
+    candidates,
+    ...expected,
+  });
   expect(await savedResponses(schedule.id)).toEqual([]);
   expect(await db.$count(preferences)).toBe(preferenceCount);
 };
@@ -98,13 +103,13 @@ const notCandidate = {
 };
 
 describe("API-06 GET /s/:studentToken", () => {
-  it("タイトルと候補日時だけを渡す", async () => {
-    const { path } = await create();
+  it("タイトル、受講生用のリンクの文字列、候補日時だけを渡す", async () => {
+    const { path, studentToken } = await create();
     const page = await pageOf(await send("GET", path));
 
     expect(page).toMatchObject({ component: "Student", url: path });
     // メンター名、メンター用のリンク、合言葉のハッシュは渡さない
-    expect(page.props).toEqual({ title: "初回面談", candidates, errors: {} });
+    expect(page.props).toEqual({ title: "初回面談", studentToken, candidates, errors: {} });
   });
 
   it("最初に返す HTML にも、メンター名、メンター用のリンク、合言葉のハッシュが含まれない", async () => {
