@@ -47,7 +47,7 @@ Cloudflare Workers の1つの Worker が、画面とフォームの送信の両�
 
 ## テスト
 
-vitest と `@cloudflare/vitest-plugin` で、実際の D1 に対して API を呼んで確かめる。`02-domain.md` の INV-01〜07 はすべて API のテストで確かめる。候補日時の導出（`02-domain.md` の集計値の導出）は、日時の計算だけを単体で確かめる。
+vitest と `@cloudflare/vitest-plugin` で、実際の D1 に対して API を呼んで確かめる。`02-domain.md` の INV-01〜08 はすべて API のテストで確かめる。候補日時の導出（`02-domain.md` の集計値の導出）は、日時の計算だけを単体で確かめる。
 
 ## マイグレーション方針
 

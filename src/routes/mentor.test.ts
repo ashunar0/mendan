@@ -128,8 +128,9 @@ describe("API-05 PUT /m/:mentorToken/availabilities", () => {
 
   it("1つの SQL に渡せる値の上限を超える件数でも保存できる", async () => {
     const schedule = await create();
+    // 1日に5件ずつ、41日分
     const ranges = Array.from({ length: 205 }, (_, i) => {
-      const startsAt = jst("00:00") + i * 60 * 60 * 1000;
+      const startsAt = jst("10:00") + (Math.floor(i / 5) * 24 + (i % 5)) * 60 * 60 * 1000;
       return { startsAt, endsAt: startsAt + 30 * 60 * 1000 };
     });
     await schedule.put("A", ranges);
@@ -137,13 +138,59 @@ describe("API-05 PUT /m/:mentorToken/availabilities", () => {
     expect(await schedule.rows("A")).toEqual(ranges);
   });
 
+  it("INV-08: 8:00 に始まる空き枠と、24:00 ちょうどに終わる空き枠を受け付け、日をまたいでつなげない", async () => {
+    const schedule = await create();
+    const lateNight = { startsAt: jst("23:00"), endsAt: jst("00:00", "2027-01-11") };
+    const nextMorning = range("08:00", "09:00", "2027-01-11");
+    await schedule.put("A", [nextMorning, lateNight]);
+
+    expect(await schedule.rows("A")).toEqual([lateNight, nextMorning]);
+  });
+
+  it("メンター名は、前後の空白を除いて100文字まで受け付ける", async () => {
+    const schedule = await create();
+    const name = "あ".repeat(100);
+    await schedule.put(` ${name} `, [range("19:00", "20:00")]);
+
+    expect(await schedule.rows(name)).toEqual([range("19:00", "20:00")]);
+  });
+
+  it("メンター名が101文字なら、保存せずに、その名前を選択したまま画面を描き直す", async () => {
+    const schedule = await create();
+    const name = "あ".repeat(101);
+    const res = await schedule.put(name, [range("19:00", "20:00")]);
+
+    expect(await res.json()).toMatchObject({
+      component: "Mentor",
+      props: {
+        mentorName: name,
+        errors: { mentorName: "メンター名は100文字以内で入力してください" },
+      },
+      url: `${schedule.path}?mentor=${encodeURIComponent(name)}`,
+    });
+    expect(await schedule.rows(name)).toEqual([]);
+  });
+
   const reversed = "空き枠の終了日時は、開始日時より後にしてください";
   const notHalfHour = "空き枠の開始日時と終了日時は、30分単位で指定してください";
+  const outOfHours = "空き枠は、8:00〜24:00 の間で指定してください";
   it.each([
     ["INV-01 終了が開始より前", [range("21:00", "19:00")], reversed],
     ["INV-01 終了が開始と同じ", [range("19:00", "19:00")], reversed],
     ["INV-05 開始が30分単位でない", [range("19:15", "20:00")], notHalfHour],
     ["INV-05 終了が30分単位でない", [range("19:00", "20:01")], notHalfHour],
+    ["INV-08 8:00 より前に始まる", [range("07:30", "09:00")], outOfHours],
+    ["INV-08 0:00 に始まる", [range("00:00", "00:30")], outOfHours],
+    [
+      "INV-08 24:00 を過ぎて終わる",
+      [{ startsAt: jst("23:30"), endsAt: jst("00:30", "2027-01-11") }],
+      outOfHours,
+    ],
+    [
+      "INV-08 翌日の 8:00 以降に終わる",
+      [{ startsAt: jst("20:00"), endsAt: jst("10:00", "2027-01-11") }],
+      outOfHours,
+    ],
     ["正しい空き枠に混ざっている", [range("10:00", "11:00"), range("19:15", "20:00")], notHalfHour],
     ["一覧がない", undefined, "空き枠の日時が正しくありません"],
   ])("%s のとき、保存せずに ?mentor= つきの画面を描き直す", async (_, ranges, message) => {

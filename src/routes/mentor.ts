@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import { type Context, Hono } from "hono";
 import { validator } from "hono/validator";
+import { z } from "zod";
 import {
   findMentorAvailabilities,
   findMentorNames,
@@ -69,8 +70,8 @@ export const mentorRoutes = new Hono<ScheduleEnv>()
     validator("json", (value, c: Context<ScheduleEnv>) => {
       const input = saveAvailabilitiesInput.safeParse(value);
       if (input.success) return input.data;
-      const { mentorName } = saveAvailabilitiesInput.shape;
-      const name = mentorName.safeParse(value?.mentorName).data ?? null;
+      // 長すぎる名前でも選択中のままにして、編集中の空き枠とエラーを画面に残す
+      const name = z.string().trim().min(1).safeParse(value?.mentorName).data ?? null;
       return renderMentor(c, name, fieldErrors(input.error));
     }),
     async (c) => {

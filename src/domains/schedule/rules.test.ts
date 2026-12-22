@@ -4,6 +4,7 @@ import {
   deriveCandidates,
   findAvailableMentors,
   mergeRanges,
+  togglePreference,
 } from "#/domains/schedule/rules";
 
 const jst = (time: string, date = "2027-01-10") => Date.parse(`${date}T${time}:00+09:00`);
@@ -112,5 +113,21 @@ describe("時間帯をまとめる処理", () => {
     mergeRanges(ranges);
 
     expect(ranges).toEqual([range("19:00", "19:30"), range("19:30", "20:00")]);
+  });
+});
+
+describe("希望日時の選択", () => {
+  it("選択した順に並べ、日時の早い順には並べ替えない", () => {
+    expect(togglePreference([], 2)).toEqual([2]);
+    expect(togglePreference([2], 1)).toEqual([2, 1]);
+  });
+
+  it("選択済みの日時は外し、後ろの順位を繰り上げる", () => {
+    expect(togglePreference([3, 1, 2], 3)).toEqual([1, 2]);
+    expect(togglePreference([3, 1, 2], 1)).toEqual([3, 2]);
+  });
+
+  it("3件選択済みなら、4件目は選択できない", () => {
+    expect(togglePreference([3, 1, 2], 4)).toBeNull();
   });
 });

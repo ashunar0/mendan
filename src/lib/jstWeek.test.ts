@@ -6,6 +6,7 @@ import {
   formatMonthDay,
   formatRowTime,
   formatWeekday,
+  isWithinDisplayedHours,
   ROWS,
   startOfWeek,
   timeToCell,
@@ -71,6 +72,19 @@ describe("セルと日時の変換", () => {
     ["次の週の月曜", "2026-12-28T08:00"],
   ])("%s は、表の外になる", (_, dateTime) => {
     expect(timeToCell(monday, jst(dateTime))).toBeNull();
+  });
+});
+
+describe("isWithinDisplayedHours", () => {
+  it.each([
+    ["8:00 から 24:00 まで", "2026-12-22T08:00", "2026-12-23T00:00", true],
+    ["UTC で日付が変わる 9:00 をまたぐ", "2026-12-22T08:30", "2026-12-22T09:30", true],
+    ["8:00 より前に始まる", "2026-12-22T07:30", "2026-12-22T09:00", false],
+    ["0:00 に始まる", "2026-12-22T00:00", "2026-12-22T00:30", false],
+    ["24:00 を過ぎて終わる", "2026-12-22T23:30", "2026-12-23T00:30", false],
+    ["翌日の 8:00 以降に終わる", "2026-12-22T20:00", "2026-12-23T09:00", false],
+  ])("%s", (_, startsAt, endsAt, expected) => {
+    expect(isWithinDisplayedHours(jst(startsAt), jst(endsAt))).toBe(expected);
   });
 });
 

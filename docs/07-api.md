@@ -62,11 +62,12 @@ return c.render('Student', { ...props, errors }, { url: `/s/${studentToken}` })
 |---|---|---|---|---|
 | API-03 | GET | `/m/:mentorToken` | `mentorSchedule` | S-11 を描く。`?mentor=` があれば、そのメンター名の空き枠も渡す |
 | API-04 | POST | `/m/:mentorToken/passphrase` | 日程調整があること | 合言葉が合えば Cookie を発行して `/m/:mentorToken` にリダイレクトする |
-| API-05 | PUT | `/m/:mentorToken/availabilities` | `mentorSchedule` | あるメンター名の空き枠をまるごと置き換え、`/m/:mentorToken?mentor=` にリダイレクトする（INV-01、INV-05） |
+| API-05 | PUT | `/m/:mentorToken/availabilities` | `mentorSchedule` | あるメンター名の空き枠をまるごと置き換え、`/m/:mentorToken?mentor=` にリダイレクトする（INV-01、INV-05、INV-08） |
 
 - API-03 が S-11 に渡すもの：日程調整のタイトルと間隔、受講生用のリンクの文字列（完全な URL は、開いている画面のオリジンを使って画面で組み立てる）、メンター名の一覧、選択中のメンター名の空き枠、回答（送信日時の新しい順）と、希望日時ごとの空いているメンター（`02-domain.md` の希望日時ごとの空いているメンター）
 - API-03 の `?mentor=` は、空き枠がまだないメンター名でもよい。空き枠を空の一覧で渡す
 - API-05 には、メンター名と、そのメンター名のすべての空き枠（開始日時と終了日時の一覧）を送る。連続する空き枠と重なる空き枠は、サーバーで1つにまとめる
+- API-05 のメンター名は、前後の空白を除いて1〜100文字。100文字を超えるときは、送られたメンター名を選択したまま描き直す
 - API-05 は、過去の日時の空き枠も受け付ける。まるごと置き換えるので、過去の空き枠も画面から送り直すため
 - S-10 には受講生用のリンクの文字列を渡さない
 - API-04 は Cookie を確かめない（S-10 から呼ぶため）

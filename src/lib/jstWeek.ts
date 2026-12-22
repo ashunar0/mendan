@@ -13,6 +13,7 @@ const JST_OFFSET = 9 * HOUR;
 export const CELL_DURATION = 30 * MINUTE;
 export const WEEK_DURATION = 7 * DAY;
 
+// カレンダーに表示する時間帯
 const FIRST_HOUR = 8;
 const LAST_HOUR = 24;
 export const COLS = 7;
@@ -37,6 +38,12 @@ export const timeToCell = (weekStart: number, at: number): WeekCell | null => {
   const col = Math.floor((at - weekStart) / DAY);
   const row = Math.floor((at - weekStart - col * DAY - FIRST_HOUR * HOUR) / CELL_DURATION);
   return col >= 0 && col < COLS && row >= 0 && row < ROWS ? { col, row } : null;
+};
+
+/** 日本時間の1日の、表示する時間帯に収まるか。24:00 ちょうどに終わるものは含め、日をまたぐものは含めない */
+export const isWithinDisplayedHours = (startsAt: number, endsAt: number): boolean => {
+  const midnight = Math.floor((startsAt + JST_OFFSET) / DAY) * DAY - JST_OFFSET;
+  return startsAt >= midnight + FIRST_HOUR * HOUR && endsAt <= midnight + LAST_HOUR * HOUR;
 };
 
 /** 行の開始時刻。row が ROWS なら 24:00 */

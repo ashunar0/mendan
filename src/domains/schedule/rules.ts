@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatRowTime, isWithinDisplayedHours, ROWS } from "#/lib/jstWeek";
 
 /** 候補日時を並べる間隔（分） */
 export type IntervalMinutes = 30 | 60;
@@ -58,6 +59,21 @@ export type CreateScheduleInput = z.infer<typeof createScheduleInput>;
 /** 合言葉の入力 */
 export const passphraseInput = createScheduleInput.pick({ passphrase: true });
 
+/** 選択できる希望日時の件数 */
+const maxPreferences = 3;
+
+/**
+ * 候補日時を選択した順に、第1希望から並べる。選択済みなら外し、後ろの順位を繰り上げる。
+ * 上限まで選択済みで、新しく選択できなければ null
+ */
+export const togglePreference = (
+  preferences: readonly number[],
+  startsAt: number,
+): number[] | null => {
+  if (preferences.includes(startsAt)) return preferences.filter((at) => at !== startsAt);
+  return preferences.length < maxPreferences ? [...preferences, startsAt] : null;
+};
+
 /** 回答の入力。preferences は希望日時の開始日時を第1希望から順に並べたもので、順位は配列の位置で決まる（INV-03、INV-07） */
 export const submitResponseInput = z.object({
   studentName: z
@@ -69,7 +85,7 @@ export const submitResponseInput = z.object({
     .array(z.int("希望日時を選択し直してください"), "第1希望を選択してください")
     // INV-02
     .min(1, "第1希望を選択してください")
-    .max(3, "希望日時は3件以内で選択してください")
+    .max(maxPreferences, `希望日時は${maxPreferences}件以内で選択してください`)
     // INV-06
     .refine(
       (preferences) => new Set(preferences).size === preferences.length,
@@ -91,7 +107,8 @@ export const saveAvailabilitiesInput = z.object({
   mentorName: z
     .string("メンター名を入力してください")
     .trim()
-    .min(1, "メンター名を入力してください"),
+    .min(1, "メンター名を入力してください")
+    .max(100, "メンター名は100文字以内で入力してください"),
   availabilities: z
     .array(
       z.object({ startsAt: z.int(invalidDateTime), endsAt: z.int(invalidDateTime) }, invalidDateTime),
@@ -110,6 +127,11 @@ export const saveAvailabilitiesInput = z.object({
             startsAt % availabilityUnit === 0 && endsAt % availabilityUnit === 0,
         ),
       "空き枠の開始日時と終了日時は、30分単位で指定してください",
+    )
+    // INV-08
+    .refine(
+      (ranges) => ranges.every(({ startsAt, endsAt }) => isWithinDisplayedHours(startsAt, endsAt)),
+      `空き枠は、${formatRowTime(0)}〜${formatRowTime(ROWS)} の間で指定してください`,
     ),
 });
 export type SaveAvailabilitiesInput = z.infer<typeof saveAvailabilitiesInput>;

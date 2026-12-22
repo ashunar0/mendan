@@ -2,27 +2,21 @@ import { env } from "cloudflare:workers";
 import type { PageObject } from "@hono/inertia";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono } from "hono";
-import { inertia } from "@hono/inertia";
 import { describe, expect, it } from "vitest";
 import { schedules } from "#/db/schema";
 import app from "#/main";
-import type { ScheduleEnv } from "#/routes/env";
-import { mentorSchedule, studentSchedule } from "#/routes/middleware";
 
 const db = drizzle(env.DB);
 const passphrase = "ひみつの合言葉";
 const validInput = { title: "初回面談", intervalMinutes: 60, passphrase };
 
-type Fetcher = Pick<typeof app, "request">;
-
 /** Inertia のブラウザ側と同じ形で送る。Referer は届かないことがあるので付けない */
 const send = (
   method: string,
   path: string,
-  { body, cookie, to = app }: { body?: unknown; cookie?: string; to?: Fetcher } = {},
+  { body, cookie }: { body?: unknown; cookie?: string } = {},
 ) =>
-  to.request(
+  app.request(
     path,
     {
       method,
@@ -253,47 +247,11 @@ describe("API-04 POST /m/:mentorToken/passphrase", () => {
   });
 });
 
-// 使う API はまだないので、ミドルウェアだけを付けたルートで確かめる
-const guarded = new Hono<ScheduleEnv>()
-  .use(inertia())
-  .put("/m/:mentorToken/availabilities", mentorSchedule, (c) => c.text(c.get("schedule").id))
-  .get("/s/:studentToken", studentSchedule, (c) => c.text(c.get("schedule").id));
-
 describe("mentorSchedule", () => {
-  it("更新は、その日程調整の Cookie がなければ 403 を返す", async () => {
-    const [mine, other] = [await create(), await create()];
-    const put = (cookie?: string) =>
-      send("PUT", `${mine.path}/availabilities`, { cookie, to: guarded });
-
-    expect((await put()).status).toBe(403);
-    expect((await put(other.cookie)).status).toBe(403);
-
-    const res = await put(mine.cookie);
-    expect(res.status).toBe(200);
-    expect(await res.text()).toBe(mine.row.id);
-  });
-
   it("存在しないリンクの更新は 404 を返す", async () => {
     const { cookie } = await create();
-    const res = await send("PUT", "/m/unknown/availabilities", { cookie, to: guarded });
+    const res = await send("PUT", "/m/unknown/availabilities", { cookie });
 
     expect(res.status).toBe(404);
-  });
-});
-
-describe("studentSchedule", () => {
-  it("受講生用のリンクなら、Cookie なしで通す", async () => {
-    const { row } = await create();
-    const res = await send("GET", `/s/${row.studentToken}`, { to: guarded });
-
-    expect(await res.text()).toBe(row.id);
-  });
-
-  it("存在しないリンクとメンター用のリンクは 404 を返す", async () => {
-    const { row } = await create();
-
-    for (const token of ["unknown", row.mentorToken]) {
-      expect((await send("GET", `/s/${token}`, { to: guarded })).status).toBe(404);
-    }
   });
 });
