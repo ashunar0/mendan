@@ -62,7 +62,7 @@ return c.render('Student', { ...props, errors }, { url: `/s/${studentToken}` })
 |---|---|---|---|---|
 | API-03 | GET | `/m/:mentorToken` | `mentorSchedule` | S-11 を描く。`?mentor=` があれば、そのメンター名の空き枠も渡す |
 | API-04 | POST | `/m/:mentorToken/passphrase` | 日程調整があること | 合言葉が合えば Cookie を発行して `/m/:mentorToken` にリダイレクトする |
-| API-05 | PUT | `/m/:mentorToken/availabilities` | `mentorSchedule` | あるメンター名の空き枠をまるごと置き換え、`/m/:mentorToken?mentor=` にリダイレクトする（INV-01） |
+| API-05 | PUT | `/m/:mentorToken/availabilities` | `mentorSchedule` | あるメンター名の空き枠をまるごと置き換え、`/m/:mentorToken?mentor=` にリダイレクトする（INV-01、INV-05） |
 
 - API-03 が S-11 に渡すもの：日程調整のタイトルと間隔、メンター名の一覧、選択中のメンター名の空き枠、回答（送信日時の新しい順）と、希望日時ごとの空いているメンター（`02-domain.md` の希望日時ごとの空いているメンター）
 - API-04 は Cookie を確かめない（S-10 から呼ぶため）
@@ -72,7 +72,7 @@ return c.render('Student', { ...props, errors }, { url: `/s/${studentToken}` })
 | ID | メソッド | パス | 必要な権限 | 説明 |
 |---|---|---|---|---|
 | API-06 | GET | `/s/:studentToken` | `studentSchedule` | S-20 を描く。候補日時を渡す |
-| API-07 | POST | `/s/:studentToken/responses` | `studentSchedule` | 回答を保存し、`/s/:studentToken/responses/:responseId` にリダイレクトする（INV-02、INV-04） |
+| API-07 | POST | `/s/:studentToken/responses` | `studentSchedule` | 回答を保存し、`/s/:studentToken/responses/:responseId` にリダイレクトする（INV-02、INV-04、INV-06、INV-07） |
 | API-08 | GET | `/s/:studentToken/responses/:responseId` | `studentSchedule` | S-21 を描く。送った希望日時を渡す |
 
 - API-06 が S-20 に渡すのは候補日時だけ。メンター名は渡さない（`01-requirements.md` D-03）
@@ -81,7 +81,7 @@ return c.render('Student', { ...props, errors }, { url: `/s/${studentToken}` })
 ## 回答の送信の内部フロー
 
 1. `studentSchedule` で日程調整を引く
-2. 入力（受講生名、第1〜第3希望の開始日時）を zod で確かめる。第1希望がなければ `errors` つきで S-20 を描き直す（INV-02）
+2. 入力（受講生名、第1〜第3希望の開始日時）を zod で確かめる。第1希望がない、同じ日時が重複している、第2希望なしで第3希望だけが入っている、のどれかなら `errors` つきで S-20 を描き直す（INV-02、INV-06、INV-07）
 3. 空き枠から、現在時刻を基準に候補日時を求める
 4. 希望日時のどれかが候補日時になければ、`errors` つきで S-20 を描き直す（INV-04）
 5. 回答と希望日時を1つのトランザクションで保存する（`06-database.md` の回答の送信）
