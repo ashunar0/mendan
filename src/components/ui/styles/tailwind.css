@@ -1,0 +1,226 @@
+/* ==========================================================================
+   Tailwind v4 への橋 — hisui のトークンを Tailwind のテーマに流す
+
+   これで bg-surface / text-fg-muted / border-border などが hisui のトークンを指す。
+   Tailwind のクラスで見た目を付けている部品（Dialog など）が使うアニメーションとユーティリティ、
+   ページの地の色もここに置く。global css で index.css と一緒に @import する。
+   ========================================================================== */
+
+/* dark: も hisui のトークンと同じ data-theme="dark" を見る */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--hs-color-bg);
+  --color-canvas: var(--hs-color-canvas);
+  --color-surface: var(--hs-color-surface);
+  --color-surface-muted: var(--hs-color-surface-muted);
+  --color-surface-sunken: var(--hs-color-surface-sunken);
+  --color-surface-sunken-hover: var(--hs-color-surface-sunken-hover);
+  --color-hover: var(--hs-color-hover);
+  --color-active: var(--hs-color-active);
+
+  --color-fg: var(--hs-color-fg);
+  --color-fg-soft: var(--hs-color-fg-soft);
+  --color-fg-muted: var(--hs-color-fg-muted);
+  --color-fg-subtle: var(--hs-color-fg-subtle);
+
+  --color-border: var(--hs-color-border);
+  --color-border-muted: var(--hs-color-border-muted);
+
+  --color-success-subtle: var(--hs-color-success-subtle);
+  --color-success-border: var(--hs-color-success-border);
+  --color-success-fg: var(--hs-color-success-fg);
+  --color-success-solid: var(--hs-color-success-solid);
+  --color-success-solid-fg: var(--hs-color-success-solid-fg);
+
+  --color-danger-subtle: var(--hs-color-danger-subtle);
+  --color-danger-border: var(--hs-color-danger-border);
+  --color-danger-border-strong: var(--hs-color-danger-border-strong);
+  --color-danger-fg: var(--hs-color-danger-fg);
+  --color-danger-solid: var(--hs-color-danger-solid);
+  --color-danger-solid-fg: var(--hs-color-danger-solid-fg);
+
+  --color-warning-subtle: var(--hs-color-warning-subtle);
+  --color-warning-border: var(--hs-color-warning-border);
+  --color-warning-fg: var(--hs-color-warning-fg);
+  --color-warning-solid: var(--hs-color-warning-solid);
+  --color-warning-solid-fg: var(--hs-color-warning-solid-fg);
+
+  --color-info-subtle: var(--hs-color-info-subtle);
+  --color-info-border: var(--hs-color-info-border);
+  --color-info-fg: var(--hs-color-info-fg);
+  --color-info-solid: var(--hs-color-info-solid);
+  --color-info-solid-fg: var(--hs-color-info-solid-fg);
+
+  /* accent は仮・あとで決める */
+  --color-accent-subtle: var(--hs-color-accent-subtle);
+  --color-accent-border: var(--hs-color-accent-border);
+  --color-accent-fg: var(--hs-color-accent-fg);
+  --color-accent-solid: var(--hs-color-accent-solid);
+  --color-accent-solid-fg: var(--hs-color-accent-solid-fg);
+
+  --font-sans: var(--hs-font-sans);
+  --radius-sm: var(--hs-radius-sm);
+  --radius-md: var(--hs-radius-md);
+  --radius-lg: var(--hs-radius-lg);
+  --spacing: var(--hs-spacing);
+
+  --animate-menu-open: menu-open 120ms ease-out;
+  --animate-menu-close: menu-close 120ms ease-in;
+  --animate-accordion-down: accordion-down 200ms ease-out;
+  --animate-accordion-up: accordion-up 200ms ease-out;
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-fade-out: fade-out 200ms ease-out;
+  --animate-slide-in-right: slide-in-right 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-out-right: slide-out-right 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-in-left: slide-in-left 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-out-left: slide-out-left 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-in-up: slide-in-up 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-out-down: slide-out-down 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-in-down: slide-in-down 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-out-up: slide-out-up 250ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes menu-close {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-out-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes slide-in-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes slide-out-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+@keyframes slide-in-down {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes slide-out-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+
+/*
+ * base レイヤーに入れる。レイヤー外に置くと、カスケード上あらゆる @layer より
+ * 強くなり、利用側が Tailwind のユーティリティ (bg-*, text-* 等) で
+ * 上書きできなくなる。しかも黙って無視されるため原因に辿り着きにくい。
+ */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--hs-color-bg);
+    color: var(--hs-color-fg);
+  }
+}
+
+/* テーマ切替の瞬間だけ全 transition を無効化 (CSS 変数の入替を補間させない) */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+@utility scrollbar-soft {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--hs-color-fg-muted) 30%, transparent)
+    transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: color-mix(
+      in oklab,
+      var(--hs-color-fg-muted) 30%,
+      transparent
+    );
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--hs-color-fg-muted) 50%,
+      transparent
+    );
+  }
+}
+

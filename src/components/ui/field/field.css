@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Field — root / label / helper-text / error-text / required-indicator /
+           input / textarea / select-control / select
+
+   入力欄（input / textarea / select）の見た目は、単体の Input と一緒に input.css が当てる。
+   textarea の高さは、単体の Textarea と一緒に textarea.css が当てる。
+   ここに書くのは Field だけの違い
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+
+@layer components.hisui {
+  [data-scope="field"][data-part="root"] {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--hs-spacing) * 2);
+  }
+
+  [data-scope="field"][data-part="label"] {
+    font-size: var(--hs-text-sm);
+    line-height: var(--hs-text-sm-leading);
+    font-weight: var(--hs-font-medium);
+    color: var(--hs-color-fg-soft);
+  }
+  [data-scope="field"][data-part="required-indicator"] {
+    margin-left: calc(var(--hs-spacing) * 0.5);
+    color: var(--hs-color-danger-fg);
+  }
+
+  [data-scope="field"]:is([data-part="helper-text"], [data-part="error-text"]) {
+    font-size: var(--hs-text-xs);
+    line-height: var(--hs-text-xs-leading);
+    color: var(--hs-color-fg-muted);
+  }
+  [data-scope="field"][data-part="error-text"] {
+    color: var(--hs-color-danger-fg);
+  }
+
+  /* ---- 入力欄の、単体の Input との違い ------------------------------------- */
+  [data-scope="field"]:is([data-part="input"], [data-part="textarea"], [data-part="select"]):disabled {
+    --hs-input-bg: var(--hs-color-surface-sunken);
+  }
+
+  [data-scope="field"][data-part="select-control"] {
+    position: relative;
+    width: 100%;
+  }
+  [data-scope="field"][data-part="select"] {
+    appearance: none;
+    padding-right: calc(var(--hs-spacing) * 9);
+    cursor: pointer;
+  }
+  /* 矢印。Lucide の ChevronDown と同じ形 */
+  [data-scope="field"][data-part="select-control"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(var(--hs-spacing) * 3);
+    width: 1rem;
+    height: 1rem;
+    translate: 0 -50%;
+    background-color: var(--hs-color-fg-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    pointer-events: none;
+  }
+}

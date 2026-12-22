@@ -1,0 +1,24 @@
+/* ==========================================================================
+   Textarea — <textarea data-scope="textarea" data-part="root">
+
+   枠・塗り・文字・状態は、単体の Input と一緒に input.css が当てる（data-size などの属性もそちらを参照）。
+   ここに書くのは Textarea だけの違い。Field の中の textarea にも当てる
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+
+@layer components.hisui {
+  :is([data-scope="textarea"][data-part="root"], [data-scope="field"][data-part="textarea"]) {
+    height: auto;
+    min-height: var(--hs-textarea-min-height, 5rem);
+    resize: vertical;
+  }
+
+  :is([data-scope="textarea"][data-part="root"], [data-scope="field"][data-part="textarea"])[data-size="xs"] {
+    --hs-textarea-min-height: 4rem;
+  }
+  :is([data-scope="textarea"][data-part="root"], [data-scope="field"][data-part="textarea"])[data-size="lg"] {
+    --hs-textarea-min-height: 8rem;
+  }
+}

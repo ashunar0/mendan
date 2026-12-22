@@ -1,0 +1,110 @@
+/* ==========================================================================
+   RadioGroup — root / label / item（<label>） / item-control（<input type="radio">） / item-text
+
+   状態はすべて標準の疑似クラスと aria で見る
+     :checked / :disabled / :focus-visible / root の [aria-invalid="true"]
+
+   印は item-control の ::before に描く
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+
+@layer components.hisui {
+  [data-scope="radio-group"][data-part="root"] {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--hs-spacing) * 2);
+  }
+  /* 横並び。幅が足りなければ折り返す。見出しは 1 行を占めて、項目の上に置く */
+  [data-scope="radio-group"][data-part="root"][aria-orientation="horizontal"] {
+    flex-flow: row wrap;
+    column-gap: calc(var(--hs-spacing) * 4);
+  }
+  [data-scope="radio-group"][data-part="root"][aria-orientation="horizontal"] > [data-scope="radio-group"][data-part="label"] {
+    flex-basis: 100%;
+  }
+
+  [data-scope="radio-group"][data-part="label"] {
+    font-size: var(--hs-text-sm);
+    line-height: var(--hs-text-sm-leading);
+    font-weight: var(--hs-font-medium);
+    color: var(--hs-color-fg-soft);
+  }
+
+  [data-scope="radio-group"][data-part="item"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--hs-spacing) * 2);
+    cursor: pointer;
+  }
+  /* 補足の文など、item の中に置いたものも一緒に薄くする */
+  [data-scope="radio-group"][data-part="item"]:has([data-scope="radio-group"][data-part="item-control"]:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  [data-scope="radio-group"][data-part="item-control"] {
+    --hs-radio-group-ring: var(--hs-color-fg-subtle);
+
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 1px solid var(--hs-color-border);
+    border-radius: 9999px;
+    background-color: var(--hs-color-surface);
+    cursor: inherit;
+    transition-property: background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  [data-scope="radio-group"][data-part="item-control"]::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--hs-color-bg);
+    opacity: 0;
+    transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  [data-scope="radio-group"][data-part="item-control"]:checked {
+    border-color: var(--hs-color-fg);
+    background-color: var(--hs-color-fg);
+  }
+  [data-scope="radio-group"][data-part="item-control"]:checked::before {
+    opacity: 1;
+  }
+
+  /* ---- state ----------------------------------------------------------- */
+  [data-scope="radio-group"][data-part="root"][aria-invalid="true"] [data-scope="radio-group"][data-part="item-control"] {
+    --hs-radio-group-ring: var(--hs-color-danger-border-strong);
+    border-color: var(--hs-color-danger-border-strong);
+  }
+  /* outline は、影が描かれないハイコントラスト表示のために透明で残す */
+  [data-scope="radio-group"][data-part="item-control"]:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 2px var(--hs-radio-group-ring);
+  }
+
+  /* ハイコントラスト表示では背景色が消えて印が見えないので、ブラウザの既定の見た目に戻す */
+  @media (forced-colors: active) {
+    [data-scope="radio-group"][data-part="item-control"] {
+      appearance: auto;
+    }
+    [data-scope="radio-group"][data-part="item-control"]::before {
+      display: none;
+    }
+  }
+
+  /* ---- part ------------------------------------------------------------ */
+  [data-scope="radio-group"][data-part="item-text"] {
+    font-size: var(--hs-text-sm);
+    line-height: var(--hs-text-sm-leading);
+    color: var(--hs-color-fg);
+  }
+}

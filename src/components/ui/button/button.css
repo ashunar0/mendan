@@ -1,0 +1,262 @@
+/* ==========================================================================
+   Button — <button data-scope="button" data-part="root">（画面を移るなら <a>）
+
+   data-tone      neutral（既定） / accent（色は仮） / success / danger / warning / info
+   data-emphasis  solid（既定） / subtle / outline / surface / ghost / plain
+                  data-icon が付いていて emphasis が無いときは ghost
+   data-size      md（既定） / xs / sm / lg / xl（xl の大きさは仮・あとで決める）
+   data-icon      アイコンだけの正方形のボタン
+   data-loading   処理中。くるくるは ::before で描く（マークアップには置かない）。
+                  マークアップ層が aria-disabled="true" も付けるが、処理中は薄くしない
+
+   tone が「どの色か」を L3 の変数に入れ、emphasis が「どの変数で塗るか」を決める。
+   tone × emphasis の組み合わせは書き並べない
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+
+@layer components.hisui {
+  [data-scope="button"][data-part="root"] {
+    /* ---- tone が決める色。neutral が既定 ---- */
+    --hs-button-solid-bg: var(--hs-color-fg);
+    --hs-button-solid-bg-hover: var(--hs-color-fg-soft);
+    --hs-button-solid-fg: var(--hs-color-bg);
+    --hs-button-fg: var(--hs-color-fg);
+    --hs-button-subtle-bg: var(--hs-color-surface-sunken);
+    --hs-button-subtle-bg-hover: var(--hs-color-surface-sunken-hover);
+    --hs-button-surface-bg: var(--hs-color-surface-sunken);
+    --hs-button-border: var(--hs-color-border);
+    --hs-button-outline-bg: var(--hs-color-surface);
+    /* outline / ghost の hover の地 */
+    --hs-button-tint-hover: var(--hs-color-hover);
+
+    /* ---- emphasis が決める塗り。solid が既定 ---- */
+    --hs-button-bg: var(--hs-button-solid-bg);
+    --hs-button-bg-hover: var(--hs-button-solid-bg-hover);
+    --hs-button-color: var(--hs-button-solid-fg);
+    --hs-button-border-width: 0;
+
+    /* 中に置いた Icon の大きさ（icon.css が読む） */
+    --hs-icon-size: 1rem;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--hs-button-gap, calc(var(--hs-spacing) * 2));
+    height: var(--hs-button-height, 2.5rem);
+    padding: 0 var(--hs-button-padding-x, calc(var(--hs-spacing) * 4));
+    font-size: var(--hs-button-font-size, var(--hs-text-sm));
+    line-height: var(--hs-button-leading, var(--hs-text-sm-leading));
+    font-weight: var(--hs-font-medium);
+    border: var(--hs-button-border-width) solid var(--hs-button-border);
+    border-radius: var(--hs-button-radius, var(--hs-radius-md));
+    background-color: var(--hs-button-bg);
+    color: var(--hs-button-color);
+    /* <a> にしたときの下線を消す */
+    text-decoration: none;
+    cursor: pointer;
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  [data-scope="button"][data-part="root"]:hover {
+    background-color: var(--hs-button-bg-hover);
+  }
+  [data-scope="button"][data-part="root"]:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 2px var(--hs-color-fg-subtle);
+  }
+
+  /* ---- tone ------------------------------------------------------------ */
+  /* accent の色は仮・あとで決める（tokens.css 参照） */
+  [data-scope="button"][data-part="root"][data-tone="accent"] {
+    --hs-button-solid-bg: var(--hs-color-accent-solid);
+    --hs-button-solid-bg-hover: color-mix(in oklab, var(--hs-color-accent-solid) 90%, transparent);
+    --hs-button-solid-fg: var(--hs-color-accent-solid-fg);
+    --hs-button-fg: var(--hs-color-accent-fg);
+    --hs-button-subtle-bg: var(--hs-color-accent-subtle);
+    --hs-button-subtle-bg-hover: var(--hs-color-accent-border);
+    --hs-button-surface-bg: var(--hs-color-accent-subtle);
+    --hs-button-border: var(--hs-color-accent-border);
+    --hs-button-outline-bg: transparent;
+    --hs-button-tint-hover: var(--hs-color-accent-subtle);
+  }
+  [data-scope="button"][data-part="root"][data-tone="success"] {
+    --hs-button-solid-bg: var(--hs-color-success-solid);
+    --hs-button-solid-bg-hover: color-mix(in oklab, var(--hs-color-success-solid) 90%, transparent);
+    --hs-button-solid-fg: var(--hs-color-success-solid-fg);
+    --hs-button-fg: var(--hs-color-success-fg);
+    --hs-button-subtle-bg: var(--hs-color-success-subtle);
+    --hs-button-subtle-bg-hover: var(--hs-color-success-border);
+    --hs-button-surface-bg: var(--hs-color-success-subtle);
+    --hs-button-border: var(--hs-color-success-border);
+    --hs-button-outline-bg: transparent;
+    --hs-button-tint-hover: var(--hs-color-success-subtle);
+  }
+  [data-scope="button"][data-part="root"][data-tone="danger"] {
+    --hs-button-solid-bg: var(--hs-color-danger-solid);
+    --hs-button-solid-bg-hover: color-mix(in oklab, var(--hs-color-danger-solid) 90%, transparent);
+    --hs-button-solid-fg: var(--hs-color-danger-solid-fg);
+    --hs-button-fg: var(--hs-color-danger-fg);
+    --hs-button-subtle-bg: var(--hs-color-danger-subtle);
+    --hs-button-subtle-bg-hover: var(--hs-color-danger-border);
+    --hs-button-surface-bg: var(--hs-color-danger-subtle);
+    --hs-button-border: var(--hs-color-danger-border);
+    --hs-button-outline-bg: transparent;
+    --hs-button-tint-hover: var(--hs-color-danger-subtle);
+  }
+  [data-scope="button"][data-part="root"][data-tone="warning"] {
+    --hs-button-solid-bg: var(--hs-color-warning-solid);
+    --hs-button-solid-bg-hover: color-mix(in oklab, var(--hs-color-warning-solid) 90%, transparent);
+    --hs-button-solid-fg: var(--hs-color-warning-solid-fg);
+    --hs-button-fg: var(--hs-color-warning-fg);
+    --hs-button-subtle-bg: var(--hs-color-warning-subtle);
+    --hs-button-subtle-bg-hover: var(--hs-color-warning-border);
+    --hs-button-surface-bg: var(--hs-color-warning-subtle);
+    --hs-button-border: var(--hs-color-warning-border);
+    --hs-button-outline-bg: transparent;
+    --hs-button-tint-hover: var(--hs-color-warning-subtle);
+  }
+  [data-scope="button"][data-part="root"][data-tone="info"] {
+    --hs-button-solid-bg: var(--hs-color-info-solid);
+    --hs-button-solid-bg-hover: color-mix(in oklab, var(--hs-color-info-solid) 90%, transparent);
+    --hs-button-solid-fg: var(--hs-color-info-solid-fg);
+    --hs-button-fg: var(--hs-color-info-fg);
+    --hs-button-subtle-bg: var(--hs-color-info-subtle);
+    --hs-button-subtle-bg-hover: var(--hs-color-info-border);
+    --hs-button-surface-bg: var(--hs-color-info-subtle);
+    --hs-button-border: var(--hs-color-info-border);
+    --hs-button-outline-bg: transparent;
+    --hs-button-tint-hover: var(--hs-color-info-subtle);
+  }
+
+  /* ---- アイコンだけのボタン ---------------------------------------------
+     正方形。emphasis を指定しなければ ghost（ツールバーに並べる前提で控えめにする）。
+     下の emphasis の指定が後ろにあるので、明示した emphasis が勝つ */
+  [data-scope="button"][data-part="root"][data-icon] {
+    --hs-button-bg: transparent;
+    --hs-button-bg-hover: var(--hs-button-tint-hover);
+    --hs-button-color: var(--hs-button-fg);
+    --hs-button-height: 2rem;
+    --hs-icon-size: 1rem;
+
+    width: var(--hs-button-height);
+    padding: 0;
+    font-weight: inherit;
+  }
+
+  /* ---- emphasis -------------------------------------------------------- */
+  [data-scope="button"][data-part="root"][data-emphasis="solid"] {
+    --hs-button-bg: var(--hs-button-solid-bg);
+    --hs-button-bg-hover: var(--hs-button-solid-bg-hover);
+    --hs-button-color: var(--hs-button-solid-fg);
+  }
+  [data-scope="button"][data-part="root"][data-emphasis="subtle"] {
+    --hs-button-bg: var(--hs-button-subtle-bg);
+    --hs-button-bg-hover: var(--hs-button-subtle-bg-hover);
+    --hs-button-color: var(--hs-button-fg);
+  }
+  [data-scope="button"][data-part="root"][data-emphasis="outline"] {
+    --hs-button-bg: var(--hs-button-outline-bg);
+    --hs-button-bg-hover: var(--hs-button-tint-hover);
+    --hs-button-color: var(--hs-button-fg);
+    --hs-button-border-width: 1px;
+  }
+  [data-scope="button"][data-part="root"][data-emphasis="surface"] {
+    --hs-button-bg: var(--hs-button-surface-bg);
+    --hs-button-bg-hover: var(--hs-button-subtle-bg-hover);
+    --hs-button-color: var(--hs-button-fg);
+    --hs-button-border-width: 1px;
+  }
+  [data-scope="button"][data-part="root"][data-emphasis="ghost"] {
+    --hs-button-bg: transparent;
+    --hs-button-bg-hover: var(--hs-button-tint-hover);
+    --hs-button-color: var(--hs-button-fg);
+  }
+  /* plain は地を塗らず、hover で下線を引く */
+  [data-scope="button"][data-part="root"][data-emphasis="plain"] {
+    --hs-button-bg: transparent;
+    --hs-button-bg-hover: transparent;
+    --hs-button-color: var(--hs-button-fg);
+    text-underline-offset: 4px;
+  }
+  [data-scope="button"][data-part="root"][data-emphasis="plain"]:hover {
+    text-decoration-line: underline;
+  }
+
+  /* ---- size ------------------------------------------------------------ */
+  [data-scope="button"][data-part="root"][data-size="xs"] {
+    --hs-button-height: 1.75rem;
+    --hs-button-gap: calc(var(--hs-spacing) * 1.5);
+    --hs-button-padding-x: calc(var(--hs-spacing) * 2);
+    --hs-button-font-size: var(--hs-text-xs);
+    --hs-button-leading: var(--hs-text-xs-leading);
+  }
+  [data-scope="button"][data-part="root"][data-size="sm"] {
+    --hs-button-height: 2rem;
+    --hs-button-padding-x: calc(var(--hs-spacing) * 3);
+  }
+  [data-scope="button"][data-part="root"][data-size="lg"] {
+    --hs-button-height: 3rem;
+    --hs-button-padding-x: calc(var(--hs-spacing) * 6);
+    --hs-button-font-size: var(--hs-text-base);
+    --hs-button-leading: var(--hs-text-base-leading);
+  }
+  /* xl は仮・あとで決める（hisui に元々無かった段。高さ 56px / 文字 18px / アイコン 20px） */
+  [data-scope="button"][data-part="root"][data-size="xl"] {
+    --hs-button-height: 3.5rem;
+    --hs-button-padding-x: calc(var(--hs-spacing) * 8);
+    --hs-button-font-size: var(--hs-text-lg);
+    --hs-button-leading: var(--hs-text-lg-leading);
+    --hs-icon-size: 1.25rem;
+  }
+
+  /* アイコンだけのボタンは、文字のボタンより一回り小さい正方形 */
+  [data-scope="button"][data-part="root"][data-icon][data-size="xs"] {
+    --hs-button-height: 1.5rem;
+    --hs-icon-size: 0.875rem;
+  }
+  [data-scope="button"][data-part="root"][data-icon][data-size="sm"] {
+    --hs-button-height: 1.75rem;
+    --hs-icon-size: 0.875rem;
+  }
+  [data-scope="button"][data-part="root"][data-icon][data-size="lg"] {
+    --hs-button-height: 2.5rem;
+    --hs-icon-size: 1.25rem;
+  }
+  /* xl は仮・あとで決める（48px の正方形 / アイコン 24px） */
+  [data-scope="button"][data-part="root"][data-icon][data-size="xl"] {
+    --hs-button-height: 3rem;
+    --hs-button-font-size: var(--hs-text-base);
+    --hs-button-leading: var(--hs-text-base-leading);
+    --hs-icon-size: 1.5rem;
+  }
+
+  /* ---- state ----------------------------------------------------------- */
+  /* 処理中は aria-disabled が付くが、押せない見た目にはしない（くるくるで処理中だと分かるため） */
+  [data-scope="button"][data-part="root"]:disabled,
+  [data-scope="button"][data-part="root"][aria-disabled="true"]:not([data-loading]) {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* 処理中のくるくる。形と動きは spinner.css が当てる。ここは、地の上の薄い文字色で塗るだけ */
+  [data-scope="button"][data-part="root"][data-loading] {
+    pointer-events: none;
+  }
+  [data-scope="button"][data-part="root"][data-loading]::before {
+    content: "";
+    background-color: var(--hs-color-fg-muted);
+  }
+  /* ハイコントラスト表示では背景色が消えて見えなくなるので、文字の色で塗る */
+  @media (forced-colors: active) {
+    [data-scope="button"][data-part="root"][data-loading]::before {
+      background-color: CanvasText;
+    }
+  }
+  /* アイコンだけのボタンは、中身をくるくるに置き換える。Icon で包んでいない svg も隠すので、相手を選ばない */
+  [data-scope="button"][data-part="root"][data-icon][data-loading] > * {
+    display: none;
+  }
+}

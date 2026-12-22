@@ -1,0 +1,25 @@
+/* hisui の CSS の入口。トークンと部品の土台を読む。global css で 1 回だけ @import する。
+   Tailwind と使うときは tailwind.css も続けて @import する（init がどちらも入れる）。
+   部品の CSS（card/card.css など）は、部品の tsx が自分で読み込む。
+
+   hisui の CSS はすべて components.hisui の層に入れる。順番の宣言は Tailwind v4 が出すものと
+   同じ並びで、部品の CSS の先頭にも置いてある。部品の CSS と global css のどちらが先に読まれても、
+   Tailwind の preflight（base）< hisui < Tailwind の utilities になる。
+
+   components.hisui の中は、弱い順に次の 3 つ。読まれる順番に関係なく、部品の CSS が共有の CSS に勝つ。
+     components.hisui.base    部品の土台（part.css）
+     components.hisui.shared  いくつかの部品で共有し、部品の CSS が一部を上書きするもの（input.css、menu.css、popup.css など）
+     components.hisui の直下   部品の CSS。直下に書いたものは、中の層（base と shared）より必ず強い
+   中の層を使うファイルは、先頭でその順番も宣言する。
+
+   Tailwind がなければ、ほかの層が空になるだけで、そのまま使える。
+
+   properties は、Tailwind v4 が --tw-* の初期値を入れる層。宣言しないと、部品の CSS が先に読まれたときに
+   一番強い層になり、古い Safari と Firefox で、影やグラデーションのクラスが効かなくなる。
+
+   レイヤーの外に書いた利用側の CSS は、必ず hisui に勝つ。README 参照 */
+@layer properties, theme, base, components, utilities;
+@layer components.hisui.base, components.hisui.shared;
+
+@import "./tokens.css" layer(components.hisui);
+@import "./part.css";

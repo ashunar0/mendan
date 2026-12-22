@@ -1,0 +1,98 @@
+/* ==========================================================================
+   部品の土台 — 利用側の reset に頼らなくても部品が崩れないための最低限
+
+   全部 :where() で詳細度 0。hidden の指定だけ !important で、ほかは各部品の CSS が必ず勝つ。
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+@layer components.hisui.base, components.hisui.shared;
+
+@layer components.hisui.base {
+  :where([data-scope]),
+  :where([data-scope])::before,
+  :where([data-scope])::after {
+    box-sizing: border-box;
+  }
+
+  /* Ark UI の部品は、閉じた一覧や外れたチェックを hidden で隠す。部品や className の display に負けないようにする */
+  :where([data-scope][hidden]:not([hidden="until-found"])) {
+    display: none !important;
+  }
+
+  /* button や input は、ブラウザの既定で書体が周りから切り離されている。利用側の reset が無くても受け継がせる */
+  :where([data-scope]) {
+    font-family: inherit;
+  }
+
+  /* 起点の部品（hisui の部品の中にいないもの）で hisui の文字組みを始める。
+     ページの body の指定に頼らず、書体・文字サイズ・行間を部品が自分で持つ。
+     Portal で <body> 直下に移った部品もここに当たる。
+     文字色は持たない（地の色と同じくページ側の責任。周りの文字色を受け継ぐ）。
+     書体のファイル（Wix Madefor Text）を読み込むのはページの責任（README 参照）。
+
+     対象は下の一覧にある部品だけ。
+     文字を持つ部品を作ったら、ここに data-scope を足す。[data-scope] 全体には当てない。
+     利用側が Ark UI をそのまま使っている要素（data-scope="tour" など）の文字まで変わるため。
+     Icon は文の中に置く部品なので、文字サイズを持たせない（足さない）。
+     浮かせて出す部品（Dialog、Popover、Menu など）も足さない。content の CSS に直接書く。
+     Separator、Skeleton、Spinner、AspectRatio のように、文字を持たない部品も足さない。
+     並べるための箱（Stack、Actions、Toolbar、ScrollArea）も、自分では文字を持たないので足さない（12px の補足の中の Stack が
+     16px に変わらないように）。起点かどうかを見るときも、箱は無いものとして扱う
+     （Stack の中の Card は、Stack の外の Card と同じく起点として文字組みを持つ） */
+  :where(
+    [data-scope="badge"],
+    [data-scope="card"],
+    [data-scope="button"],
+    [data-scope="checkbox"],
+    [data-scope="input"],
+    [data-scope="field"],
+    [data-scope="textarea"],
+    [data-scope="password-input"],
+    [data-scope="fieldset"],
+    [data-scope="switch"],
+    [data-scope="radio-group"],
+    [data-scope="segment-group"],
+    [data-scope="rating-group"],
+    [data-scope="heading"],
+    [data-scope="kbd"],
+    [data-scope="empty"],
+    [data-scope="alert"],
+    [data-scope="progress"],
+    [data-scope="avatar"],
+    [data-scope="collapsible"],
+    [data-scope="accordion"],
+    [data-scope="breadcrumb"],
+    [data-scope="pagination"],
+    [data-scope="table"],
+    [data-scope="list"],
+    [data-scope="tabs"],
+    [data-scope="toggle"],
+    [data-scope="toggle-group"],
+    [data-scope="steps"],
+    [data-scope="pin-input"],
+    [data-scope="qr-code"],
+    [data-scope="clipboard"],
+    [data-scope="sidebar"],
+    [data-scope="listbox"],
+    [data-scope="select"],
+    [data-scope="combobox"],
+    [data-scope="tags-input"],
+    [data-scope="chart"],
+    [data-scope="number-input"],
+    [data-scope="slider"],
+    [data-scope="editable"],
+    [data-scope="file-upload"],
+    [data-scope="carousel"],
+    [data-scope="tree-view"],
+    [data-scope="date-picker"],
+    [data-scope="color-picker"]
+  ) {
+    /* 一覧の部品の中にいないものだけ */
+    &:where(:not(& *)) {
+      font-family: var(--hs-font-sans);
+      font-size: var(--hs-text-base);
+      line-height: var(--hs-leading-normal);
+    }
+  }
+}

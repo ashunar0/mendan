@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Heading — <h2 data-scope="heading" data-part="root">（見出しのレベルに合わせて替えてよい）
+
+   data-size  md（既定） / xs / sm / lg / xl / 2xl / 3xl / 4xl
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+
+@layer components.hisui {
+  [data-scope="heading"][data-part="root"] {
+    margin: 0;
+    font-size: var(--hs-heading-font-size, var(--hs-text-lg));
+    line-height: var(--hs-heading-leading, var(--hs-text-lg-leading));
+    font-weight: var(--hs-font-semibold);
+    color: var(--hs-color-fg);
+  }
+
+  /* ---- size ------------------------------------------------------------ */
+  [data-scope="heading"][data-part="root"][data-size="xs"] {
+    --hs-heading-font-size: var(--hs-text-sm);
+    --hs-heading-leading: var(--hs-text-sm-leading);
+  }
+  [data-scope="heading"][data-part="root"][data-size="sm"] {
+    --hs-heading-font-size: var(--hs-text-base);
+    --hs-heading-leading: var(--hs-text-base-leading);
+  }
+  [data-scope="heading"][data-part="root"][data-size="lg"] {
+    --hs-heading-font-size: var(--hs-text-xl);
+    --hs-heading-leading: var(--hs-text-xl-leading);
+  }
+  [data-scope="heading"][data-part="root"][data-size="xl"] {
+    --hs-heading-font-size: var(--hs-text-2xl);
+    --hs-heading-leading: var(--hs-text-2xl-leading);
+  }
+  [data-scope="heading"][data-part="root"][data-size="2xl"] {
+    --hs-heading-font-size: var(--hs-text-3xl);
+    --hs-heading-leading: var(--hs-text-3xl-leading);
+  }
+  [data-scope="heading"][data-part="root"][data-size="3xl"] {
+    --hs-heading-font-size: var(--hs-text-4xl);
+    --hs-heading-leading: var(--hs-text-4xl-leading);
+    letter-spacing: -0.025em;
+  }
+  [data-scope="heading"][data-part="root"][data-size="4xl"] {
+    --hs-heading-font-size: var(--hs-text-5xl);
+    --hs-heading-leading: var(--hs-text-5xl-leading);
+    letter-spacing: -0.025em;
+  }
+}

@@ -1,0 +1,123 @@
+/* ==========================================================================
+   Input — <input data-scope="input" data-part="root">
+
+   Field の中の入力欄（data-scope="field" の input / textarea / select）、Textarea、PasswordInput と Listbox の入力欄、
+   Select の trigger、Combobox と TagsInput と NumberInput の control（入力欄とボタンを囲む枠）、
+   Editable と DatePicker と ColorPicker の入力欄も
+   同じ見た目なので、ここで一緒に当てる。対象を 1 か所に書くため、入れ子（CSS Nesting）で書いている。
+   下の 3 つの属性は、Field の textarea と select、Listbox、NumberInput、Editable、DatePicker、ColorPicker は出さない。
+   data-size は、Combobox と TagsInput も出さない。
+   部品ごとの違いは、それぞれの CSS（field.css など）に書く
+
+   data-size      md（既定） / xs / sm / lg
+   data-emphasis  outline（既定） / subtle
+   data-flushed   下線だけの形。付けると data-emphasis より優先する
+
+   状態は標準の疑似クラスと aria で見る: :focus-within / :disabled / [aria-invalid="true"]
+   枠の側に当てる部品は aria を持たないので、Ark UI が付ける data-disabled と data-invalid も見る
+   ========================================================================== */
+
+/* 層の順番。どの CSS が先に読まれても同じになるよう、各ファイルの先頭に置く（styles/index.css 参照） */
+@layer properties, theme, base, components, utilities;
+@layer components.hisui.base, components.hisui.shared;
+
+@layer components.hisui.shared {
+  :is(
+    [data-scope="input"][data-part="root"],
+    [data-scope="field"]:is([data-part="input"], [data-part="textarea"], [data-part="select"]),
+    [data-scope="textarea"][data-part="root"],
+    [data-scope="password-input"][data-part="input"],
+    [data-scope="listbox"][data-part="input"],
+    [data-scope="select"][data-part="trigger"],
+    [data-scope="combobox"][data-part="control"],
+    [data-scope="tags-input"][data-part="control"],
+    [data-scope="number-input"][data-part="control"],
+    [data-scope="editable"][data-part="input"],
+    [data-scope="date-picker"][data-part="input"],
+    [data-scope="color-picker"][data-part="channel-input"]
+  ) {
+    --hs-input-bg: var(--hs-color-surface);
+    --hs-input-fg: var(--hs-color-fg);
+    --hs-input-border: var(--hs-color-border);
+    --hs-input-ring: var(--hs-color-fg-subtle);
+
+    display: block;
+    width: 100%;
+    height: var(--hs-input-height, 2.5rem);
+    margin: 0;
+    padding: calc(var(--hs-spacing) * 2) var(--hs-input-padding-x, calc(var(--hs-spacing) * 3));
+    font-size: var(--hs-input-font-size, var(--hs-text-sm));
+    line-height: var(--hs-input-leading, var(--hs-text-sm-leading));
+    border: 1px solid var(--hs-input-border);
+    border-radius: var(--hs-input-radius, var(--hs-radius-sm));
+    background-color: var(--hs-input-bg);
+    color: var(--hs-input-fg);
+
+    &::placeholder {
+      color: var(--hs-color-fg-subtle);
+      opacity: 1;
+    }
+
+    /* ---- 塗り方 ------------------------------------------------------------ */
+    &[data-emphasis="subtle"]:where(:not([data-flushed])) {
+      --hs-input-bg: var(--hs-color-hover);
+      --hs-input-border: transparent;
+    }
+    &[data-emphasis="subtle"]:where(:not([data-flushed])):focus-within {
+      --hs-input-bg: var(--hs-color-surface);
+    }
+    &[data-flushed] {
+      --hs-input-bg: transparent;
+      --hs-input-radius: 0;
+      border-width: 0 0 1px;
+    }
+    &[data-flushed]:focus-within:not([aria-invalid="true"], [data-invalid]) {
+      --hs-input-border: var(--hs-color-fg-soft);
+    }
+
+    /* ---- size ------------------------------------------------------------ */
+    &[data-size="xs"] {
+      --hs-input-height: 1.75rem;
+      --hs-input-padding-x: calc(var(--hs-spacing) * 2);
+      --hs-input-font-size: var(--hs-text-xs);
+      --hs-input-leading: var(--hs-text-xs-leading);
+    }
+    &[data-size="sm"] {
+      --hs-input-height: 2rem;
+      --hs-input-padding-x: calc(var(--hs-spacing) * 2.5);
+    }
+    &[data-size="lg"] {
+      --hs-input-height: 3rem;
+      --hs-input-padding-x: calc(var(--hs-spacing) * 4);
+      --hs-input-font-size: var(--hs-text-base);
+      --hs-input-leading: var(--hs-text-base-leading);
+    }
+    /* 下線だけの形は、左右の余白を size で変えない */
+    &[data-flushed] {
+      --hs-input-padding-x: calc(var(--hs-spacing) * 3);
+    }
+
+    /* ---- state ----------------------------------------------------------- */
+    &:is([aria-invalid="true"], [data-invalid]) {
+      --hs-input-border: var(--hs-color-danger-border-strong);
+      --hs-input-ring: var(--hs-color-danger-border-strong);
+    }
+    /* subtle は、地と文字の色も変える */
+    &[data-emphasis="subtle"]:where(:not([data-flushed])):is([aria-invalid="true"], [data-invalid]) {
+      --hs-input-bg: var(--hs-color-danger-subtle);
+      --hs-input-fg: var(--hs-color-danger-fg);
+    }
+    /* outline は、影が描かれないハイコントラスト表示のために透明で残す */
+    &:focus-within {
+      outline: 2px solid transparent;
+      box-shadow: 0 0 0 2px var(--hs-input-ring);
+    }
+    &[data-flushed]:focus-within {
+      box-shadow: none;
+    }
+    &:is(:disabled, [data-disabled]) {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+}
