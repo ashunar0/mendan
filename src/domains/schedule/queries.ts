@@ -50,3 +50,28 @@ export const findPreferences = async (
   // 回答は希望日時を1件以上持つ（INV-02）ので、0件なら回答がない
   return rows.length > 0 ? rows : undefined;
 };
+
+/** 空き枠があるメンター名の一覧 */
+export const findMentorNames = async (
+  db: DrizzleD1Database,
+  scheduleId: string,
+): Promise<string[]> => {
+  const rows = await db
+    .selectDistinct({ mentorName: availabilities.mentorName })
+    .from(availabilities)
+    .where(eq(availabilities.scheduleId, scheduleId))
+    .orderBy(availabilities.mentorName);
+  return rows.map(({ mentorName }) => mentorName);
+};
+
+/** 1つのメンター名の空き枠を、早い順に返す */
+export const findMentorAvailabilities = (
+  db: DrizzleD1Database,
+  scheduleId: string,
+  mentorName: string,
+): Promise<Pick<Availability, "startsAt" | "endsAt">[]> =>
+  db
+    .select({ startsAt: availabilities.startsAt, endsAt: availabilities.endsAt })
+    .from(availabilities)
+    .where(and(eq(availabilities.scheduleId, scheduleId), eq(availabilities.mentorName, mentorName)))
+    .orderBy(availabilities.startsAt);
