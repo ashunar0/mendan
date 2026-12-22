@@ -1,0 +1,25 @@
+{
+  "name": "inertia-errors",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5387 --strictPort",
+    "dev:always": "INERTIA_PR2125=1 vite --port 5387 --strictPort",
+    "fetch:pr2125": "mkdir -p vendor && gh api \"repos/honojs/middleware/contents/packages/inertia/src/index.ts?ref=874187a1\" -H \"Accept: application/vnd.github.raw\" > vendor/inertia-pr2125.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/inertia": "^0.8.1",
+    "@inertiajs/react": "^3.12.0",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
