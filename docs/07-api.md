@@ -17,7 +17,7 @@
 | `mentorSchedule` | `:mentorToken` の日程調整があり、その日程調整の Cookie が正しい | 日程調整がなければ 404 の画面。Cookie がなければ、`GET` は S-10 を描き、それ以外は 403 |
 | `studentSchedule` | `:studentToken` の日程調整がある | 404 の画面 |
 
-Cookie は日程調整ごとに発行する。署名つき、`HttpOnly`、`Secure`、`SameSite=Lax`、`Path` はその日程調整のメンター用のパスに限る。
+Cookie は日程調整ごとに発行する。署名つき、`HttpOnly`、`Secure`、`SameSite=Lax`、`Path` はその日程調整のメンター用のパスに限る。有効期限は発行した時点から30日（`Max-Age`）で、その間はブラウザを終了しても合言葉の再入力は要らない。画面を開くたびに延ばすことはしない。
 
 ## エラー契約
 
@@ -64,7 +64,8 @@ return c.render('Student', { ...props, errors }, { url: `/s/${studentToken}` })
 | API-04 | POST | `/m/:mentorToken/passphrase` | 日程調整があること | 合言葉が合えば Cookie を発行して `/m/:mentorToken` にリダイレクトする |
 | API-05 | PUT | `/m/:mentorToken/availabilities` | `mentorSchedule` | あるメンター名の空き枠をまるごと置き換え、`/m/:mentorToken?mentor=` にリダイレクトする（INV-01、INV-05） |
 
-- API-03 が S-11 に渡すもの：日程調整のタイトルと間隔、メンター名の一覧、選択中のメンター名の空き枠、回答（送信日時の新しい順）と、希望日時ごとの空いているメンター（`02-domain.md` の希望日時ごとの空いているメンター）
+- API-03 が S-11 に渡すもの：日程調整のタイトルと間隔、受講生用のリンクの文字列（完全な URL は、開いている画面のオリジンを使って画面で組み立てる）、メンター名の一覧、選択中のメンター名の空き枠、回答（送信日時の新しい順）と、希望日時ごとの空いているメンター（`02-domain.md` の希望日時ごとの空いているメンター）
+- S-10 には受講生用のリンクの文字列を渡さない
 - API-04 は Cookie を確かめない（S-10 から呼ぶため）
 
 ### 受講生

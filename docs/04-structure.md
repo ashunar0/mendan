@@ -11,6 +11,7 @@
 ```
 src/
 ├─ main.ts               Worker の入口
+├─ rootView.tsx          最初に返す HTML。画面は client.tsx がブラウザで描く
 ├─ routes/               Hono のハンドラー。画面を返し、フォームの送信を受ける
 ├─ pages/                Inertia の画面。props を受け取り、screens の画面を呼ぶだけ
 ├─ db/schema.ts          テーブル定義
