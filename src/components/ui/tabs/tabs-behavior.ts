@@ -9,7 +9,10 @@ export type TabsConfig = {
 };
 
 // 進める向き。Home と End は別に扱う
-const STEPS: Record<string, Record<string, number>> = {
+const STEPS: Record<
+  TabsConfig["orientation"],
+  Partial<Record<string, number>>
+> = {
   horizontal: { ArrowLeft: -1, ArrowRight: 1 },
   vertical: { ArrowUp: -1, ArrowDown: 1 },
 };
@@ -41,8 +44,9 @@ export function onTabsKeyDown(
   }
 
   event.preventDefault();
-  tabs[next].focus();
-  const value = tabs[next].dataset.value;
+  const tab = tabs[next]!;
+  tab.focus();
+  const value = tab.dataset.value;
   if (activationMode === "automatic" && value !== undefined) setValue(value);
 }
 
