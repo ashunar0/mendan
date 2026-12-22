@@ -1,0 +1,49 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #222;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+legend {
+  float: left;
+  width: 5.5em;
+  padding: 0;
+  line-height: 32px;
+  color: #555;
+}
+label {
+  display: inline-flex;
+  margin-right: 12px;
+  align-items: center;
+  min-height: 32px;
+}
+footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 44px;
+  font-size: 13px;
+}
+output {
+  flex: 1;
+  max-height: 100%;
+  overflow: auto;
+}
+button {
+  min-height: 36px;
+  white-space: nowrap;
+}

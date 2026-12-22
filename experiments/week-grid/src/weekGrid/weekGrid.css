@@ -1,0 +1,152 @@
+.wg {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  --side: 44px;
+  --row: 32px;
+  --head: 36px;
+}
+.wg-scroller {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: calc(var(--head) + 4px) 4px 4px calc(var(--side) + 4px);
+  scroll-snap-type: x proximity;
+  border: 1px solid #ccc;
+  box-sizing: border-box;
+}
+/* 自動スクロールの途中で、列の境目に引き戻されないようにする */
+.wg-scroller[data-dragging] {
+  scroll-snap-type: none;
+}
+.wg-header,
+.wg-main {
+  display: flex;
+  width: calc(var(--side) + (100% - var(--side)) * var(--cols) / var(--visible));
+}
+.wg-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: var(--head);
+  background: #fff;
+  box-shadow: 0 1px #ccc;
+}
+.wg-header > * {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  scroll-snap-align: start;
+}
+.wg-header > .wg-corner,
+.wg-side {
+  position: sticky;
+  left: 0;
+  flex: 0 0 var(--side);
+  background: #fff;
+  scroll-snap-align: none;
+}
+.wg-side {
+  z-index: 2;
+  font-size: 11px;
+  color: #555;
+}
+.wg-side > div {
+  height: var(--row);
+  padding-right: 4px;
+  text-align: right;
+}
+.wg-body {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template: repeat(var(--rows), var(--row)) / repeat(var(--cols), 1fr);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wg-body > [role='row'] {
+  display: contents;
+}
+.wg-cell {
+  box-sizing: border-box;
+  border-left: 1px solid #ddd;
+  border-top: 1px solid #ccc;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+[role='row']:nth-child(even) > .wg-cell {
+  border-top: 1px dotted #ddd;
+}
+/* 7日分を収める表示では、横方向のドラッグを選択に使う */
+.wg-scroller[data-touch='handle'][data-sideways] .wg-cell {
+  touch-action: pan-y pinch-zoom;
+}
+.wg-cell[aria-selected='true'] {
+  background: #2f7d6b;
+  border-left-color: #fff;
+}
+.wg-cell[aria-disabled] {
+  background: #eee;
+}
+.wg-cell[data-start] {
+  outline: 3px solid #d9822b;
+  outline-offset: -3px;
+}
+.wg-cell:focus-visible {
+  outline: 3px solid #1a56db;
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .wg-cell:not([aria-disabled], [aria-selected='true']):hover {
+    background: #e3f1ed;
+  }
+}
+/* 触れる範囲は見た目の丸より大きくし、選択した範囲の外側に寄せる */
+.wg-handle {
+  position: absolute;
+  z-index: 1;
+  width: calc(100% / var(--cols));
+  height: 32px;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.wg-handle[hidden] {
+  display: none;
+}
+.wg-handle[data-edge='start'] {
+  margin-top: -24px;
+}
+.wg-handle[data-edge='end'] {
+  margin-top: -8px;
+}
+.wg-handle::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 8px);
+  width: 12px;
+  height: 12px;
+  border: 2px solid #2f7d6b;
+  border-radius: 50%;
+  background: #fff;
+}
+.wg-handle[data-edge='start']::after {
+  top: 16px;
+}
+.wg-handle[data-edge='end']::after {
+  top: 0;
+}
+.wg-start {
+  position: absolute;
+  inset: auto 8px 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 12px;
+  border-radius: 6px;
+  background: #333;
+  color: #fff;
+  font-size: 14px;
+}
