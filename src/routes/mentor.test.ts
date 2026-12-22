@@ -1,0 +1,212 @@
+import { env } from "cloudflare:workers";
+import type { PageObject } from "@hono/inertia";
+import { and, asc, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import { describe, expect, it } from "vitest";
+import { availabilities, schedules } from "#/db/schema";
+import app from "#/main";
+
+const db = drizzle(env.DB);
+
+/** Inertia のブラウザ側と同じ形で送る。Referer は届かないことがあるので付けない */
+const send = (method: string, path: string, body?: unknown, cookie?: string) =>
+  app.request(
+    path,
+    {
+      method,
+      headers: {
+        "X-Inertia": "true",
+        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(cookie && { Cookie: cookie }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    },
+    env,
+  );
+
+const create = async () => {
+  const res = await send("POST", "/schedules", {
+    title: "初回面談",
+    intervalMinutes: 60,
+    passphrase: "合言葉",
+  });
+  const path = res.headers.get("Location")!;
+  const cookie = res.headers.get("Set-Cookie")!.split(";")[0]!;
+  const { id } = (await db
+    .select()
+    .from(schedules)
+    .where(eq(schedules.mentorToken, path.replace("/m/", "")))
+    .get())!;
+
+  return {
+    id,
+    path,
+    cookie,
+    put: (mentorName: unknown, ranges: unknown, by: string | undefined = cookie) =>
+      send("PUT", `${path}/availabilities`, { mentorName, availabilities: ranges }, by),
+    open: async (query = "") =>
+      (await send("GET", `${path}${query}`, undefined, cookie)).json<PageObject>(),
+    rows: (mentorName: string) =>
+      db
+        .select({ startsAt: availabilities.startsAt, endsAt: availabilities.endsAt })
+        .from(availabilities)
+        .where(and(eq(availabilities.scheduleId, id), eq(availabilities.mentorName, mentorName)))
+        .orderBy(asc(availabilities.startsAt)),
+  };
+};
+
+const jst = (time: string, date = "2027-01-10") => Date.parse(`${date}T${time}:00+09:00`);
+const range = (from: string, to: string, date?: string) => ({
+  startsAt: jst(from, date),
+  endsAt: jst(to, date),
+});
+
+describe("API-05 PUT /m/:mentorToken/availabilities", () => {
+  it("空き枠を保存し、そのメンター名の画面にリダイレクトする", async () => {
+    const schedule = await create();
+    const res = await schedule.put(" 山田 A&B ", [range("19:00", "21:00")]);
+
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(
+      `${schedule.path}?mentor=${encodeURIComponent("山田 A&B")}`,
+    );
+    expect(await schedule.rows("山田 A&B")).toEqual([range("19:00", "21:00")]);
+  });
+
+  it("連続したセルは、1つの空き枠にまとめて保存する", async () => {
+    const schedule = await create();
+    await schedule.put("A", [
+      range("19:30", "20:00"),
+      range("19:00", "19:30"),
+      range("21:00", "21:30"),
+    ]);
+
+    expect(await schedule.rows("A")).toEqual([range("19:00", "20:00"), range("21:00", "21:30")]);
+  });
+
+  it("保存済みの空き枠を、まるごと置き換える", async () => {
+    const schedule = await create();
+    await schedule.put("A", [range("10:00", "11:00"), range("19:00", "21:00")]);
+    await schedule.put("A", [range("19:00", "20:00")]);
+
+    expect(await schedule.rows("A")).toEqual([range("19:00", "20:00")]);
+  });
+
+  it("過去の空き枠も、送られた内容のとおりに残す", async () => {
+    const schedule = await create();
+    const past = range("10:00", "11:00", "2020-01-06");
+    await schedule.put("A", [past, range("19:00", "20:00")]);
+
+    expect(await schedule.rows("A")).toEqual([past, range("19:00", "20:00")]);
+  });
+
+  it("空の一覧を保存すると、そのメンター名の空き枠がなくなる", async () => {
+    const schedule = await create();
+    await schedule.put("A", [range("19:00", "21:00")]);
+    await schedule.put("A", []);
+
+    expect(await schedule.rows("A")).toEqual([]);
+    expect((await schedule.open("?mentor=A")).props).toMatchObject({
+      mentorNames: [],
+      mentorName: "A",
+      availabilities: [],
+    });
+  });
+
+  it("ほかのメンター名と、ほかの日程調整の空き枠は変わらない", async () => {
+    const [mine, other] = [await create(), await create()];
+    const before = [range("19:00", "21:00")];
+    await mine.put("A", before);
+    await mine.put("B", before);
+    await other.put("A", before);
+    await mine.put("A", []);
+
+    expect(await mine.rows("A")).toEqual([]);
+    expect(await mine.rows("B")).toEqual(before);
+    expect(await other.rows("A")).toEqual(before);
+  });
+
+  it("1つの SQL に渡せる値の上限を超える件数でも保存できる", async () => {
+    const schedule = await create();
+    const ranges = Array.from({ length: 205 }, (_, i) => {
+      const startsAt = jst("00:00") + i * 60 * 60 * 1000;
+      return { startsAt, endsAt: startsAt + 30 * 60 * 1000 };
+    });
+    await schedule.put("A", ranges);
+
+    expect(await schedule.rows("A")).toEqual(ranges);
+  });
+
+  const reversed = "空き枠の終了日時は、開始日時より後にしてください";
+  const notHalfHour = "空き枠の開始日時と終了日時は、30分単位で指定してください";
+  it.each([
+    ["INV-01 終了が開始より前", [range("21:00", "19:00")], reversed],
+    ["INV-01 終了が開始と同じ", [range("19:00", "19:00")], reversed],
+    ["INV-05 開始が30分単位でない", [range("19:15", "20:00")], notHalfHour],
+    ["INV-05 終了が30分単位でない", [range("19:00", "20:01")], notHalfHour],
+    ["正しい空き枠に混ざっている", [range("10:00", "11:00"), range("19:15", "20:00")], notHalfHour],
+    ["一覧がない", undefined, "空き枠の日時が正しくありません"],
+  ])("%s のとき、保存せずに ?mentor= つきの画面を描き直す", async (_, ranges, message) => {
+    const schedule = await create();
+    const before = [range("12:00", "13:00")];
+    await schedule.put("山田", before);
+    const res = await schedule.put("山田", ranges);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      component: "Mentor",
+      props: { mentorName: "山田", availabilities: before, errors: { availabilities: message } },
+      url: `${schedule.path}?mentor=${encodeURIComponent("山田")}`,
+    });
+    expect(await schedule.rows("山田")).toEqual(before);
+  });
+
+  it.each([["　"], [undefined]])("メンター名が %j なら、保存せずに画面を描き直す", async (name) => {
+    const schedule = await create();
+    const res = await schedule.put(name, [range("19:00", "20:00")]);
+
+    expect(await res.json()).toMatchObject({
+      component: "Mentor",
+      props: { mentorName: null, errors: { mentorName: "メンター名を入力してください" } },
+      url: schedule.path,
+    });
+    expect((await schedule.open()).props.mentorNames).toEqual([]);
+  });
+
+  it("その日程調整の Cookie がなければ 403 を返し、保存しない", async () => {
+    const [mine, other] = [await create(), await create()];
+    await mine.put("A", [range("19:00", "21:00")]);
+
+    // "" は Cookie を付けない
+    for (const cookie of ["", other.cookie]) {
+      expect((await mine.put("A", [], cookie)).status).toBe(403);
+    }
+    expect(await mine.rows("A")).toEqual([range("19:00", "21:00")]);
+  });
+});
+
+describe("API-03 GET /m/:mentorToken?mentor=", () => {
+  it("メンター名の一覧と、選択中のメンター名の空き枠だけを渡す", async () => {
+    const [mine, other] = [await create(), await create()];
+    await mine.put("B", [range("10:00", "11:00")]);
+    await mine.put("A", [range("21:00", "22:00"), range("19:00", "20:00")]);
+    await other.put("C", [range("10:00", "11:00")]);
+
+    expect((await mine.open("?mentor=A")).props).toMatchObject({
+      mentorNames: ["A", "B"],
+      mentorName: "A",
+      availabilities: [range("19:00", "20:00"), range("21:00", "22:00")],
+    });
+  });
+
+  it.each(["", "?mentor=", "?mentor=%20"])("「%s」なら、未選択にする", async (query) => {
+    const schedule = await create();
+    await schedule.put("A", [range("19:00", "20:00")]);
+
+    expect((await schedule.open(query)).props).toMatchObject({
+      mentorNames: ["A"],
+      mentorName: null,
+      availabilities: [],
+    });
+  });
+});

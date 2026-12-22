@@ -155,11 +155,19 @@ describe("API-03 GET /m/:mentorToken", () => {
     expect(page.props).toEqual({ mentorToken: row.mentorToken, errors: {} });
   });
 
-  it("Cookie があれば、タイトルと受講生用のリンクの文字列だけを渡す", async () => {
+  it("Cookie があれば、メンターの画面に必要なものだけを渡す", async () => {
     const { path, cookie, row } = await create();
     const page = await pageOf(await send("GET", path, { cookie }));
 
-    expect(page.props).toEqual({ title: "初回面談", studentToken: row.studentToken });
+    expect(page.props).toEqual({
+      title: "初回面談",
+      mentorToken: row.mentorToken,
+      studentToken: row.studentToken,
+      mentorNames: [],
+      mentorName: null,
+      availabilities: [],
+      errors: {},
+    });
   });
 
   it("別の日程調整の Cookie では開けない", async () => {

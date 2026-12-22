@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type Availability, deriveCandidates, findAvailableMentors } from "#/domains/schedule/rules";
+import {
+  type Availability,
+  deriveCandidates,
+  findAvailableMentors,
+  mergeRanges,
+} from "#/domains/schedule/rules";
 
 const jst = (time: string, date = "2027-01-10") => Date.parse(`${date}T${time}:00+09:00`);
 const slot = (mentorName: string, from: string, to: string): Availability => ({
@@ -77,5 +82,35 @@ describe("希望日時ごとの空いているメンター", () => {
   it("空いているメンターがいなければ空", () => {
     expect(findAvailableMentors(example, jst("22:00"))).toEqual([]);
     expect(findAvailableMentors([], jst("19:00"))).toEqual([]);
+  });
+});
+
+describe("時間帯をまとめる処理", () => {
+  const range = (from: string, to: string) => ({ startsAt: jst(from), endsAt: jst(to) });
+
+  it("連続する時間帯は、並びに関係なく1つにまとめる", () => {
+    expect(
+      mergeRanges([range("19:30", "20:00"), range("19:00", "19:30"), range("20:00", "20:30")]),
+    ).toEqual([range("19:00", "20:30")]);
+  });
+
+  it("間が空いていれば分け、早い順に返す", () => {
+    expect(mergeRanges([range("21:00", "21:30"), range("19:00", "19:30")])).toEqual([
+      range("19:00", "19:30"),
+      range("21:00", "21:30"),
+    ]);
+  });
+
+  it("重なる時間帯と、含まれる時間帯もまとめる", () => {
+    expect(
+      mergeRanges([range("19:00", "21:00"), range("19:30", "20:00"), range("20:30", "21:30")]),
+    ).toEqual([range("19:00", "21:30")]);
+  });
+
+  it("元の配列を書き換えない", () => {
+    const ranges = [range("19:00", "19:30"), range("19:30", "20:00")];
+    mergeRanges(ranges);
+
+    expect(ranges).toEqual([range("19:00", "19:30"), range("19:30", "20:00")]);
   });
 });
