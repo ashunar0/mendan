@@ -32,6 +32,8 @@ export function AvailabilityEditor(props: AvailabilityEditorProps) {
   const changed = draft !== null;
   /** 変更を破棄するか確認中の、切り替え先のメンター名 */
   const [pendingName, setPendingName] = useState<string | null>(null);
+  // 保存などで変更がなくなったら、確認も終える。残すと、次に編集したときに古い確認が表示される
+  if (!changed && pendingName !== null) setPendingName(null);
 
   // 再読み込みやタブを閉じる操作は画面の中で止められないので、ブラウザの確認を出す
   useEffect(() => {
@@ -55,7 +57,7 @@ export function AvailabilityEditor(props: AvailabilityEditorProps) {
         error={errors.mentorName}
         onSelect={selectMentor}
       />
-      {changed && pendingName !== null && (
+      {pendingName !== null && (
         <div
           role="alert"
           className="flex flex-col gap-2 rounded-md border border-warning-border bg-warning-subtle p-3"
