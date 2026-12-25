@@ -62,6 +62,7 @@ export function NewSchedule({ values, errors, submitting, onChange, onSubmit }: 
             value={values.passphrase}
             onChange={(event) => onChange({ ...values, passphrase: event.target.value })}
           />
+          <Field.HelperText>8文字以上</Field.HelperText>
           <Field.ErrorText>{errors.passphrase}</Field.ErrorText>
         </Field.Root>
         <Button type="submit" loading={submitting}>

@@ -2,12 +2,12 @@ import { env } from "cloudflare:workers";
 import type { PageObject } from "@hono/inertia";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { schedules } from "#/db/schema";
 import app from "#/main";
 
 const db = drizzle(env.DB);
-const passphrase = "ひみつの合言葉";
+const passphrase = "ひみつの合言葉です";
 const validInput = { title: "初回面談", intervalMinutes: 60, passphrase };
 
 /** Inertia のブラウザ側と同じ形で送る。Referer は届かないことがあるので付けない */
@@ -117,6 +117,17 @@ describe("API-02 POST /schedules", () => {
     [{ intervalMinutes: null }, { intervalMinutes: "間隔を選択してください" }],
     [{ intervalMinutes: 45 }, { intervalMinutes: "間隔を選択してください" }],
     [{ passphrase: "" }, { passphrase: "合言葉を入力してください" }],
+    [{ passphrase: "　 " }, { passphrase: "合言葉を入力してください" }],
+    [{ passphrase: "1234567" }, { passphrase: "合言葉は8文字以上で入力してください" }],
+    // 前後の空白は数えない
+    [{ passphrase: " 1234567　" }, { passphrase: "合言葉は8文字以上で入力してください" }],
+    // 絵文字は、length では14になる
+    [{ passphrase: "🍣".repeat(7) }, { passphrase: "合言葉は8文字以上で入力してください" }],
+    // 濁点を分けた表記（NFD）は、正規化すると7文字になる
+    [
+      { passphrase: "がぎぐげござじ".normalize("NFD") },
+      { passphrase: "合言葉は8文字以上で入力してください" },
+    ],
     [
       { title: undefined, intervalMinutes: undefined, passphrase: undefined },
       {
@@ -234,8 +245,8 @@ describe("API-04 POST /m/:mentorToken/passphrase", () => {
 
   it("別の日程調整の合言葉では開けない", async () => {
     const { path } = await create();
-    await create({ passphrase: "別の合言葉" });
-    const res = await send("POST", `${path}/passphrase`, { body: { passphrase: "別の合言葉" } });
+    await create({ passphrase: "別の日程調整の合言葉" });
+    const res = await send("POST", `${path}/passphrase`, { body: { passphrase: "別の日程調整の合言葉" } });
 
     expect(res.headers.get("Set-Cookie")).toBeNull();
   });
@@ -245,6 +256,100 @@ describe("API-04 POST /m/:mentorToken/passphrase", () => {
 
     expect(res.status).toBe(404);
     expect(await pageOf(res)).toMatchObject({ component: "NotFound" });
+  });
+});
+
+describe("合言葉の正規化", () => {
+  it.each([
+    ["8文字", "12345678", "12345678"],
+    ["絵文字8文字", "🍣".repeat(8), "🍣".repeat(8)],
+    ["絵文字100文字", "🍣".repeat(100), "🍣".repeat(100)],
+    ["作成のときだけ前後に空白がある", " 　12345678　 ", "12345678"],
+    ["照合のときだけ前後に空白がある", "12345678", " 　12345678　 "],
+    ["照合のときだけ NFD", "がぎぐげござじず", "がぎぐげござじず".normalize("NFD")],
+    ["作成のときだけ NFD", "がぎぐげござじず".normalize("NFD"), "がぎぐげござじず"],
+  ])("%s でも、作成した合言葉と一致する", async (_, created, entered) => {
+    const { path } = await create({ passphrase: created });
+    const res = await send("POST", `${path}/passphrase`, { body: { passphrase: entered } });
+
+    expect(res.headers.get("Location")).toBe(path);
+  });
+
+  it("途中の空白は除かない", async () => {
+    const { path } = await create({ passphrase: "1234 5678" });
+    const res = await send("POST", `${path}/passphrase`, { body: { passphrase: "12345678" } });
+
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("最低文字数は照合では確かめず、短い合言葉も照合する", async () => {
+    const { path } = await create();
+    const res = await send("POST", `${path}/passphrase`, { body: { passphrase: "1" } });
+
+    expect((await pageOf(res)).props.errors).toEqual({ passphrase: "合言葉が正しくありません" });
+  });
+});
+
+describe("合言葉の試行回数の制限", () => {
+  const limited = {
+    component: "Passphrase",
+    props: {
+      errors: { passphrase: "試行回数の上限に達しました。1分ほど待ってから再度お試しください" },
+    },
+  };
+  const enter = (path: string, entered: string) =>
+    send("POST", `${path}/passphrase`, { body: { passphrase: entered } });
+  const useUp = async (path: string) => {
+    for (let i = 0; i < 10; i++) {
+      expect((await pageOf(await enter(path, "違う合言葉"))).props.errors).toEqual({
+        passphrase: "合言葉が正しくありません",
+      });
+    }
+  };
+
+  // 手元の Rate Limiting は毎分0秒に回数を戻す。テストの途中で戻らないように、残りが短ければ次の1分まで待つ
+  beforeEach(async () => {
+    const rest = 60_000 - (Date.now() % 60_000);
+    if (rest < 10_000) await new Promise((resolve) => setTimeout(resolve, rest + 100));
+  }, 15_000);
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("11回目は、正しい合言葉でも照合せず、Cookie を発行せずに画面を描き直す", async () => {
+    const { path } = await create();
+    const derive = vi.spyOn(crypto.subtle, "deriveBits");
+    await useUp(path);
+    expect(derive).toHaveBeenCalledTimes(10);
+    const res = await enter(path, passphrase);
+
+    expect(derive).toHaveBeenCalledTimes(10);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+    expect(await pageOf(res)).toMatchObject({ ...limited, url: path });
+  });
+
+  it("別の日程調整と、Cookie を持つメンターには影響しない", async () => {
+    const [mine, other] = [await create(), await create()];
+    await useUp(mine.path);
+    expect(await pageOf(await enter(mine.path, passphrase))).toMatchObject(limited);
+
+    expect((await enter(other.path, passphrase)).headers.get("Location")).toBe(other.path);
+    expect(await pageOf(await send("GET", mine.path, { cookie: mine.cookie }))).toMatchObject({
+      component: "Mentor",
+    });
+    const saved = await send("PUT", `${mine.path}/availabilities`, {
+      cookie: mine.cookie,
+      body: { mentorName: "A", availabilities: [] },
+    });
+    expect(saved.status).toBe(303);
+  });
+
+  it("入力エラーは試行回数に数えない", async () => {
+    const { path } = await create();
+    for (let i = 0; i < 11; i++) await enter(path, "");
+
+    expect((await enter(path, passphrase)).headers.get("Location")).toBe(path);
   });
 });
 

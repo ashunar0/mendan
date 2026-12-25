@@ -28,7 +28,7 @@ const create = async () => {
   const res = await send("POST", "/schedules", {
     title: "初回面談",
     intervalMinutes: 60,
-    passphrase: "合言葉",
+    passphrase: "ひみつの合言葉です",
   });
   const path = res.headers.get("Location")!;
   const cookie = res.headers.get("Set-Cookie")!.split(";")[0]!;

@@ -81,6 +81,12 @@ export const mentorRoutes = new Hono<ScheduleEnv>()
     }),
     async (c) => {
       const schedule = c.get("schedule");
+      const { success } = await c.env.PASSPHRASE_RATE_LIMITER.limit({ key: schedule.id });
+      if (!success) {
+        return renderPassphrase(c, {
+          passphrase: "試行回数の上限に達しました。1分ほど待ってから再度お試しください",
+        });
+      }
       if (!(await verifySecret(c.req.valid("json").passphrase, schedule.passphraseHash))) {
         return renderPassphrase(c, { passphrase: "合言葉が正しくありません" });
       }

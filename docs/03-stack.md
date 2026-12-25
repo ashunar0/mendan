@@ -12,6 +12,7 @@ Cloudflare Workers の1つの Worker が、画面とフォームの送信の両�
 |---|---|---|
 | 実行環境 | Cloudflare Workers | 画面とフォームの送信を受ける |
 | DB | Cloudflare D1 ＋ drizzle | 日程調整、空き枠、回答の保存 |
+| 試行回数の制限 | Workers の Rate Limiting | 合言葉の総当たりを防ぐ（`01-requirements.md` D-06） |
 | サーバー | Hono | URL の振り分け、フォームの送信の受け付け |
 | 画面 | React（Vite） | カレンダーの操作をブラウザで行う |
 | 画面とサーバーの受け渡し | `@hono/inertia` ＋ `@inertiajs/react` | ハンドラーから画面に props を渡す。フォームの送信と画面の描き直し |

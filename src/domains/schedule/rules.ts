@@ -41,6 +41,23 @@ export const findAvailableMentors = (
   return [...new Set(names)];
 };
 
+/** 文字数をコードポイントで数える。length では、絵文字などが1文字で2になる */
+const countCharacters = (value: string) => [...value].length;
+
+/**
+ * 合言葉。作成と照合の両方で、前後の空白を除いて NFC に正規化する。
+ * 同じ文字でも、端末によって内部の表現が異なり、ハッシュが一致しないことがあるため
+ */
+const passphraseText = z
+  .string("合言葉を入力してください")
+  .trim()
+  .normalize("NFC")
+  .min(1, "合言葉を入力してください")
+  .refine(
+    (passphrase) => countCharacters(passphrase) <= 100,
+    "合言葉は100文字以内で入力してください",
+  );
+
 /** 日程調整の作成の入力 */
 export const createScheduleInput = z.object({
   title: z
@@ -49,15 +66,15 @@ export const createScheduleInput = z.object({
     .min(1, "タイトルを入力してください")
     .max(100, "タイトルは100文字以内で入力してください"),
   intervalMinutes: z.literal([30, 60], "間隔を選択してください"),
-  passphrase: z
-    .string("合言葉を入力してください")
-    .min(1, "合言葉を入力してください")
-    .max(100, "合言葉は100文字以内で入力してください"),
+  passphrase: passphraseText.refine(
+    (passphrase) => countCharacters(passphrase) >= 8,
+    "合言葉は8文字以上で入力してください",
+  ),
 });
 export type CreateScheduleInput = z.infer<typeof createScheduleInput>;
 
-/** 合言葉の入力 */
-export const passphraseInput = createScheduleInput.pick({ passphrase: true });
+/** 合言葉の入力。最低文字数は作成のときだけ確かめる */
+export const passphraseInput = z.object({ passphrase: passphraseText });
 
 /** 選択できる希望日時の件数 */
 const maxPreferences = 3;
